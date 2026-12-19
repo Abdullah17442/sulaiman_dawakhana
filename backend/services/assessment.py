@@ -94,6 +94,17 @@ _ASSESSMENTS = {
     ),
 }
 
+# The X-ray model was trained on about 300 images and has no test-set results
+# (trained_model.md), so even its most confident result says so. Same level and
+# advice as "covid" above; only the wording is more careful.
+_IMAGE_COVID = (
+    "This X-ray looks like COVID-19 to a research model",
+    "The X-ray model is very sure about this result, but it was trained on only a "
+    "few hundred X-rays and has not been tested on new patients, so it can be wrong. "
+    "Please stay away from others where you can, take a PCR test to confirm it, and "
+    f"talk to a doctor. {NOT_A_DIAGNOSIS}",
+)
+
 _OTHER_RESULTS = {
     "normal": (
         "No signs of COVID-19 found",
@@ -172,19 +183,9 @@ def assess(prediction: dict[str, Any]) -> dict[str, str]:
         level = "reports"
     else:
         level = _outcome((prediction.get("follow_up") or {}).get("answers", {}))
+    if level == "covid" and model_type == "image":
+        return _result(level, _IMAGE_COVID)
     return _result(level, _ASSESSMENTS[level])
-
-
-def explainable_result(prediction: dict[str, Any]) -> dict[str, str | None]:
-    """The result as Gemini may see it.
-
-    Below the COVID band Gemini gets the plain-language result instead of the raw
-    label, so it cannot tell someone they have COVID-19.
-    """
-    assessment = assess(prediction)
-    if is_covid_result(prediction) and assessment["level"] != "covid":
-        return {"prediction": assessment["title"], "guidance": assessment["message"]}
-    return {"prediction": prediction.get("prediction"), "guidance": prediction.get("guidance")}
 
 
 def _outcome(answers: dict[str, str]) -> str:

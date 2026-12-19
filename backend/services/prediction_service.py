@@ -1,5 +1,6 @@
 """Coordinates independent image/text inference and prediction persistence."""
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
@@ -12,7 +13,10 @@ from backend.database.repositories import (
     PredictionRepository,
     UploadedCovidXrayRepository,
 )
-from backend.models.covid_symptom_model import CovidSymptomModel
+from backend.models.covid_symptom_model import (
+    CovidSymptomModel,
+    shared_covid_symptom_model,
+)
 from backend.models.model_router import AIModelRouter
 from backend.preprocessing.image_preprocessing import preprocess_image
 from backend.preprocessing.text_preprocessing import preprocess_text
@@ -32,7 +36,7 @@ class PredictionService:
     ) -> None:
         self.database = database
         self.router = router or AIModelRouter()
-        self.covid_symptom_model = covid_symptom_model or CovidSymptomModel()
+        self.covid_symptom_model = covid_symptom_model or shared_covid_symptom_model()
         self.conversations = ConversationRepository(database) if database is not None else None
         self.predictions = PredictionRepository(database) if database is not None else None
         self.messages = MessageRepository(database) if database is not None else None
@@ -120,7 +124,7 @@ class PredictionService:
     ) -> dict[str, Any]:
         conversation_id = await self._ensure_conversation(conversation_id)
         processed = preprocess_text(text=text, **(features or {}))
-        prediction, confidence = self.router.predict_text(processed)
+        prediction, confidence = await asyncio.to_thread(self.router.predict_text, processed)
         result = await self._persist_prediction(
             conversation_id,
             "text",
@@ -136,7 +140,7 @@ class PredictionService:
         conversation_id: str,
     ) -> dict[str, Any]:
         conversation_id = await self._ensure_conversation(conversation_id)
-        prediction = self.covid_symptom_model.predict(features)
+        prediction = await asyncio.to_thread(self.covid_symptom_model.predict, features)
         return await self._persist_prediction(
             conversation_id,
             "symptom",
@@ -154,7 +158,7 @@ class PredictionService:
         announce: bool = False,
     ) -> dict[str, Any]:
         conversation_id = await self._ensure_conversation(conversation_id)
-        image = preprocess_image(image_bytes)
+        image = await asyncio.to_thread(preprocess_image, image_bytes)
         if self.uploaded_xrays is not None:
             await self.uploaded_xrays.insert(
                 {
@@ -168,7 +172,7 @@ class PredictionService:
                     "created_at": utc_now(),
                 }
             )
-        prediction, confidence = self.router.predict_image(image)
+        prediction, confidence = await asyncio.to_thread(self.router.predict_image, image)
         return await self._persist_prediction(
             conversation_id,
             "image",

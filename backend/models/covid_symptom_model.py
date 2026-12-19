@@ -1,6 +1,8 @@
 """Inference for the separate COVID symptom-and-exposure screening model."""
 
 import json
+import threading
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -23,10 +25,17 @@ class CovidSymptomModel:
         self.booster: Any = None
         self.features: list[str] = []
         self.threshold = 0.15
+        # One copy is shared by all requests; see TextPredictionModel.
+        self._lock = threading.RLock()
 
     def load(self) -> None:
         if self.booster is not None:
             return
+        with self._lock:
+            if self.booster is None:
+                self._load()
+
+    def _load(self) -> None:
         if not self.model_path.is_file():
             raise FileNotFoundError(f"COVID symptom model not found: {self.model_path}")
         if not self.metadata_path.is_file():
@@ -54,6 +63,10 @@ class CovidSymptomModel:
         self.threshold = float(threshold)
 
     def predict(self, features: dict[str, int]) -> str:
+        with self._lock:
+            return self._predict(features)
+
+    def _predict(self, features: dict[str, int]) -> str:
         import numpy as np
         import xgboost as xgb
 
@@ -81,3 +94,9 @@ class CovidSymptomModel:
             if probability >= positive_threshold
             else "Screen negative"
         )
+
+
+@lru_cache(maxsize=1)
+def shared_covid_symptom_model() -> CovidSymptomModel:
+    """The one copy used by every request, so the model file is read only once."""
+    return CovidSymptomModel()

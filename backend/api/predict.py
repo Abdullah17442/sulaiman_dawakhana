@@ -3,6 +3,12 @@ from pathlib import PurePath
 
 from backend.api.errors import api_error
 from backend.config import get_settings
+from backend.guardrails.input_validation import (
+    IMAGE_UPLOAD,
+    XrayCheck,
+    too_large_error,
+    unsupported_type_error,
+)
 from backend.schemas.prediction import TextPredictionRequest
 from backend.services.prediction_service import PredictionService
 
@@ -45,22 +51,15 @@ async def predict_image(
     conversation_id: str | None = Form(default=None),
     http_request: Request = None,
 ):
-    accepted_types = {"image/jpeg", "image/png", "image/webp"}
-    if file.content_type not in accepted_types:
-        return api_error(
-            415,
-            "UNSUPPORTED_MEDIA_TYPE",
-            "Only JPEG, PNG, and WebP images are supported.",
-        )
+    if error := unsupported_type_error(IMAGE_UPLOAD, file.content_type):
+        return api_error(*error)
 
-    data = await file.read(get_settings().max_image_size_bytes + 1)
-    size = len(data)
-    if size > get_settings().max_image_size_bytes:
-        return api_error(
-            413,
-            "FILE_TOO_LARGE",
-            "The uploaded image exceeds the maximum allowed size.",
-        )
+    max_bytes = get_settings().max_image_size_bytes
+    data = await file.read(max_bytes + 1)
+    if error := too_large_error(IMAGE_UPLOAD, len(data), max_bytes):
+        return api_error(*error)
+    if problem := await XrayCheck().problem(data):
+        return api_error(422, "NOT_A_CHEST_XRAY", problem)
     filename = PurePath(file.filename or "upload").name
     database = getattr(http_request.app.state, "mongodb_database", None)
     service = PredictionService(database=database)

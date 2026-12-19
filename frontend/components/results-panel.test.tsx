@@ -22,8 +22,20 @@ describe("ResultsPanel", () => {
 
     const card = screen.getByRole("article");
     expect(within(card).getByText("We're not sure yet")).toBeTruthy();
-    expect(within(card).getByText("How sure the computer is: 64%")).toBeTruthy();
+    expect(within(card).getByText("Model score: 64%")).toBeTruthy();
     expect(card.textContent).not.toContain("Covid");
+  });
+
+  it("explains that the model score is not a real probability", () => {
+    render(<ResultsPanel predictions={[{
+      ...phase0Fixtures.imagePrediction,
+      confidence: 0.94,
+      assessment: { level: "covid", title: "Title", message: "Message" },
+    }]} />);
+
+    const card = screen.getByRole("article");
+    expect(card.textContent).not.toContain("How sure");
+    expect(card.textContent).toContain("not the chance that you have COVID-19");
   });
 
   it("lists results with the newest first", () => {

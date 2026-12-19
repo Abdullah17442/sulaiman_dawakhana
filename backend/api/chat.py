@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Request
 
 from backend.api.errors import api_error
@@ -10,11 +12,13 @@ from backend.database.repositories import (
 )
 from backend.groq.client import GroqClientError
 from backend.gemini.client import GeminiClientError
+from backend.guardrails.topic_control import TopicGuard
 from backend.schemas.chat import ChatMessageRequest
 from backend.services.assessment import assess
 from backend.services.chat_service import ChatService, PredictionNotFoundError
 from backend.services.covid_symptom_screening_service import public_screening_state
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/chat", tags=["chat"])
 
 
@@ -34,6 +38,36 @@ async def _answering_follow_up(database, request: ChatMessageRequest) -> bool:
     return assess(prediction)["level"] == "questions"
 
 
+async def reply_to_message(database, request: ChatMessageRequest) -> dict:
+    """Pass one chat message through the guardrails to the service that answers it.
+
+    1. topic_control: an off-topic or mixed message gets a fixed, polite reply.
+    2. Answers to the fixed follow-up questions go to ChatService (scored by rules).
+    3. Everything else goes to the agent.
+    """
+    answering = await _answering_follow_up(database, request)
+    decision = await TopicGuard(database).check(request.message, request.conversation_id)
+    if decision.blocked:
+        logger.info("Declined a %s chat message (%s)", decision.category, decision.reason)
+        return await ChatService(database=database).record_fixed_reply(
+            request.message,
+            decision.reply,
+            request.conversation_id,
+            request.prediction_id,
+        )
+    if answering:
+        service = ChatService(database=database)
+    else:
+        from backend.services.agent_service import AgentService
+
+        service = AgentService(database)
+    return await service.send_message(
+        request.message,
+        request.conversation_id,
+        request.prediction_id,
+    )
+
+
 @router.post("/message")
 async def send_message(request: ChatMessageRequest, http_request: Request):
     database = getattr(http_request.app.state, "mongodb_database", None)
@@ -44,17 +78,7 @@ async def send_message(request: ChatMessageRequest, http_request: Request):
             "Chat storage is unavailable because MONGODB_URI is not configured.",
         )
     try:
-        if await _answering_follow_up(database, request):
-            service = ChatService(database=database)
-        else:
-            from backend.services.agent_service import AgentService
-
-            service = AgentService(database)
-        result = await service.send_message(
-            request.message,
-            request.conversation_id,
-            request.prediction_id,
-        )
+        result = await reply_to_message(database, request)
     except PredictionNotFoundError:
         return api_error(404, "NOT_FOUND", "Prediction not found for this conversation.")
     except (GroqClientError, GeminiClientError) as exc:

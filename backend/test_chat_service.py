@@ -13,6 +13,7 @@ from backend.gemini.client import (
     GeminiTimeoutError,
     GeminiUnavailableError,
 )
+from backend.guardrails.topic_control import ALLOWED, TopicDecision
 from backend.schemas.chat import ChatMessageRequest
 from backend.services.chat_service import ChatService
 
@@ -330,6 +331,14 @@ class GeminiSettingsTests(unittest.TestCase):
 
 
 class ChatAPITests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self) -> None:
+        # Routing is tested here; the topic check is tested in test_guardrails.py.
+        allow_all = MagicMock()
+        allow_all.check = AsyncMock(return_value=TopicDecision(ALLOWED, "test"))
+        patcher = patch("backend.api.chat.TopicGuard", return_value=allow_all)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     async def test_history_returns_messages_in_repository_order(self) -> None:
         database = object()
         request = MagicMock()

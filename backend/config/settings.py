@@ -22,12 +22,12 @@ class Settings:
         "http://127.0.0.1:3000",
     )
     groq_api_key: str | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "qwen/qwen3.8-27b"
     groq_timeout_ms: int = 20_000
     # Backward-compatible aliases for existing integrations and tests.
     gemini_api_key: str | None = None
     google_api_key: str | None = None
-    gemini_model: str = "llama-3.3-70b-versatile"
+    gemini_model: str = "qwen/qwen3.8-27b"
     gemini_timeout_ms: int = 20_000
     max_image_size_bytes: int = 10 * 1024 * 1024
     max_document_size_bytes: int = 15 * 1024 * 1024
@@ -91,7 +91,7 @@ def get_settings() -> Settings:
         or process_groq_model
         or os.getenv("GROQ_MODEL")
         or os.getenv("GEMINI_MODEL")
-        or "llama-3.3-70b-versatile"
+        or "qwen/qwen3.8-27b"
     )
     if api_key:
         os.environ["GOOGLE_API_KEY"] = api_key

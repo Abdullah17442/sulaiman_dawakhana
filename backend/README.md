@@ -43,8 +43,15 @@ this repository; they should not be treated as a guarantee of performance on
 current users or populations. Values in the confidence band `[0.10, 0.25)` are
 reported as inconclusive rather than as a positive/negative result.
 
+The chat agent uses Groq tool calling: the model calls `save_collected_values`,
+`confirm_values`, `predict_text` and `get_prediction` (in `models/agent_tools.py`)
+to collect the 22 blood values and run the blood model after the user replies
+CONFIRM. Each agent turn takes one to three Groq requests, and each chat message
+also takes one short topic check. Check your Groq plan's request and token
+limits: a free plan with 100 requests a day allows only a few dozen messages.
+
 Configure Groq for chat on the backend with `GROQ_API_KEY`. The optional
-`GROQ_MODEL` setting defaults to `llama-3.3-70b-versatile`; `GROQ_TIMEOUT_MS`
+`GROQ_MODEL` setting defaults to `qwen/qwen3.8-27b`. The model must support tool calling (for the agent) and images (for report OCR and the chest X-ray check); `GROQ_TIMEOUT_MS`
 defaults to `20000` milliseconds and applies to chat and OCR provider requests.
 `MONGODB_SERVER_SELECTION_TIMEOUT_MS` defaults to `5000`. Keep these values in
 the backend environment, never in frontend configuration. Missing credentials
@@ -95,8 +102,9 @@ documents up to 15 MB by default. PDFs with embedded text are extracted locally
 with `pypdf`.
 
 Image OCR and scanned-PDF OCR first use Tesseract when it is installed and
-available in `PATH`. If Tesseract is unavailable, configure `GROQ_API_KEY` in
-the backend environment to use Groq OCR fallback. The OCR fallback must not
+available in `PATH`. If Tesseract is unavailable (as on Render's Python
+runtime), configure `GROQ_API_KEY` to use Groq OCR with the vision-capable
+`GROQ_MODEL`. Scanned PDFs are read page by page, as images, for at most 5 pages. The OCR fallback must not
 produce or alter medical predictions.
 
 Override limits with `MAX_DOCUMENT_SIZE_BYTES`. Document extraction does not

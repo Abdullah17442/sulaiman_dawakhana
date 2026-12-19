@@ -18,9 +18,16 @@ class ImageUploadFormTests(unittest.IsolatedAsyncioTestCase):
         Image.new("RGB", (8, 8)).save(buffer, format="PNG")
         predict_image = AsyncMock(return_value={"prediction_id": "pred_1"})
 
-        with patch(
-            "backend.api.predict.PredictionService",
-            return_value=SimpleNamespace(predict_image=predict_image),
+        # The X-ray check is tested in test_production_fixes.py; pass it here.
+        with (
+            patch(
+                "backend.api.predict.PredictionService",
+                return_value=SimpleNamespace(predict_image=predict_image),
+            ),
+            patch(
+                "backend.api.predict.XrayCheck",
+                return_value=SimpleNamespace(problem=AsyncMock(return_value=None)),
+            ),
         ):
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=main.app), base_url="http://test"

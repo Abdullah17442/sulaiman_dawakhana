@@ -2,11 +2,13 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from backend.guardrails.input_validation import MAX_MESSAGE_LENGTH
+
 
 class TextPredictionRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
 
-    text: str | None = Field(default=None, min_length=1, max_length=4000)
+    text: str | None = Field(default=None, min_length=1, max_length=MAX_MESSAGE_LENGTH)
     conversation_id: str | None = None
     sex: str | int | float | None = None
     age: float | None = Field(default=None, ge=0, le=120)

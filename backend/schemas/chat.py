@@ -2,9 +2,11 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from backend.guardrails.input_validation import MAX_MESSAGE_LENGTH
+
 
 class ChatMessageRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
     conversation_id: str | None = None
     prediction_id: str | None = None
 

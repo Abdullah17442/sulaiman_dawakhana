@@ -1,5 +1,6 @@
 """COVID-19 EfficientNet-B0 image inference."""
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -16,10 +17,17 @@ class ImagePredictionModel:
         self.model: Any = None
         self.classes: list[str] = []
         self.image_size = 224
+        # One copy is shared by all requests; see TextPredictionModel.
+        self._lock = threading.RLock()
 
     def load(self) -> None:
         if self.model is not None:
             return
+        with self._lock:
+            if self.model is None:
+                self._load()
+
+    def _load(self) -> None:
         if not self.model_path.is_file():
             raise FileNotFoundError(f"Image model not found: {self.model_path}")
 
@@ -43,6 +51,10 @@ class ImagePredictionModel:
         self.model = model
 
     def predict(self, image: Image.Image) -> tuple[str, float]:
+        with self._lock:
+            return self._predict(image)
+
+    def _predict(self, image: Image.Image) -> tuple[str, float]:
         import torch
         from torchvision import transforms
 

@@ -1,15 +1,16 @@
-"""Chat with the real agent from the terminal: py -3.13 -m backend.try_agent"""
+"""Chat with the real agent from the terminal, through the same guardrails as the website.
+
+Usage: py -3.13 -m backend.try_agent
+"""
 
 import asyncio
 
 from pymongo import AsyncMongoClient
 
-from backend.api.chat import _answering_follow_up
+from backend.api.chat import reply_to_message
 from backend.config import get_settings
 from backend.database.setup import init_database
 from backend.schemas.chat import ChatMessageRequest
-from backend.services.agent_service import AgentService
-from backend.services.chat_service import ChatService
 
 
 async def main() -> None:
@@ -21,8 +22,6 @@ async def main() -> None:
     try:
         database = client[settings.mongodb_database]
         await init_database(database)
-        agent = AgentService(database)
-        chat = ChatService(database)
         conversation_id = None
         prediction_id = None
         print("Type a message, or 'exit' to quit.")
@@ -35,12 +34,7 @@ async def main() -> None:
                     conversation_id=conversation_id,
                     prediction_id=prediction_id,
                 )
-                service = (
-                    chat if await _answering_follow_up(database, req) else agent
-                )
-                reply = await service.send_message(
-                    message, conversation_id, prediction_id
-                )
+                reply = await reply_to_message(database, req)
                 conversation_id = reply["conversation_id"]
                 prediction_id = reply.get("prediction_id") or prediction_id
                 print("\nAgent:", reply["message"])

@@ -9,19 +9,17 @@ from pymongo.errors import PyMongoError
 from backend.api.errors import api_error
 from backend.config import get_settings
 from backend.groq.client import GroqClientError
+from backend.guardrails.input_validation import (
+    DOCUMENT_UPLOAD,
+    too_large_error,
+    unsupported_type_error,
+)
 from backend.services.chat_service import ChatService
 from backend.services.document_extraction_service import DocumentExtractionService
 
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/documents", tags=["documents"])
-
-ACCEPTED_DOCUMENT_TYPES = {
-    "application/pdf",
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-}
 
 
 @router.post("/extract")
@@ -30,20 +28,13 @@ async def extract_document(
     conversation_id: str | None = Form(default=None),
     http_request: Request = None,
 ):
-    if file.content_type not in ACCEPTED_DOCUMENT_TYPES:
-        return api_error(
-            415,
-            "UNSUPPORTED_MEDIA_TYPE",
-            "Only PDF, JPEG, PNG, and WebP documents are supported.",
-        )
+    if error := unsupported_type_error(DOCUMENT_UPLOAD, file.content_type):
+        return api_error(*error)
 
-    data = await file.read(get_settings().max_document_size_bytes + 1)
-    if len(data) > get_settings().max_document_size_bytes:
-        return api_error(
-            413,
-            "FILE_TOO_LARGE",
-            "The uploaded document exceeds the maximum allowed size.",
-        )
+    max_bytes = get_settings().max_document_size_bytes
+    data = await file.read(max_bytes + 1)
+    if error := too_large_error(DOCUMENT_UPLOAD, len(data), max_bytes):
+        return api_error(*error)
 
     filename = PurePath(file.filename or "document").name
     try:

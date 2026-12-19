@@ -143,6 +143,65 @@ class GroqClient:
                 raise GroqUnavailableError() from exc
             raise GroqClientError() from exc
 
+    def _complete_with_tools_sync(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        tool_choice: str = "auto",
+    ) -> dict[str, Any]:
+        try:
+            response = httpx.post(
+                GROQ_CHAT_COMPLETIONS_URL,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": self.model,
+                    "messages": messages,
+                    "tools": tools,
+                    "tool_choice": tool_choice,
+                    # 0 keeps tool arguments as exact as possible.
+                    "temperature": 0,
+                },
+                timeout=self.timeout_ms / 1000,
+            )
+        except (httpx.TimeoutException, TimeoutError) as exc:
+            raise GroqTimeoutError() from exc
+        except httpx.ConnectError as exc:
+            raise GroqUnavailableError() from exc
+        if response.status_code in {408, 504}:
+            raise GroqTimeoutError()
+        if response.status_code in {429, 500, 502, 503}:
+            raise GroqUnavailableError()
+        if response.status_code not in {200, 201}:
+            raise GroqClientError()
+        try:
+            message = response.json()["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise GroqMalformedResponseError() from exc
+        if not isinstance(message, dict):
+            raise GroqMalformedResponseError()
+        return message
+
+    async def complete_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        tool_choice: str = "auto",
+    ) -> dict[str, Any]:
+        """One chat turn in which the model may answer or ask to call tools.
+
+        Returns the model's message: either text in "content", or a list of
+        "tool_calls" for the caller to run and send back. tool_choice "required"
+        makes the model call a tool instead of answering in text.
+        """
+        if not self.api_key or not self.model or self.timeout_ms <= 0:
+            raise GroqConfigurationError()
+        return await asyncio.to_thread(
+            self._complete_with_tools_sync, messages, tools, tool_choice
+        )
+
     async def generate_image_content(
         self,
         data: bytes,

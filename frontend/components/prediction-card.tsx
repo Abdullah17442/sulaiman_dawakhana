@@ -15,7 +15,12 @@ export function PredictionCard({ prediction }: { prediction: PredictionResult })
         <p><strong>{assessment.title}</strong></p>
         <p>{assessment.message}</p>
         {typeof prediction.confidence === "number" && (
-          <p className="medical-note">How sure the computer is: {Math.round(prediction.confidence * 100)}%</p>
+          <>
+            <p className="medical-note">Model score: {Math.round(prediction.confidence * 100)}%</p>
+            <p className="medical-note">
+              This is a rough score from the model, not the chance that you have COVID-19.
+            </p>
+          </>
         )}
       </article>
     );

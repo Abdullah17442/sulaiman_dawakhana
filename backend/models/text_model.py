@@ -1,5 +1,6 @@
 """COVID-19 blood-count pipeline inference."""
 
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -12,19 +13,29 @@ class TextPredictionModel:
         self.model_path = Path(model_path)
         self.pipeline: Any = None
         self.features: list[str] = []
+        # One copy is shared by all requests; load it once and run one prediction
+        # at a time, so concurrent requests cannot load it twice or race.
+        self._lock = threading.RLock()
 
     def load(self) -> None:
         if self.pipeline is not None:
             return
-        if not self.model_path.is_file():
-            raise FileNotFoundError(f"Text model not found: {self.model_path}")
-        import joblib
+        with self._lock:
+            if self.pipeline is not None:
+                return
+            if not self.model_path.is_file():
+                raise FileNotFoundError(f"Text model not found: {self.model_path}")
+            import joblib
 
-        bundle = joblib.load(self.model_path)
-        self.pipeline = bundle["model"]
-        self.features = list(bundle["features"])
+            bundle = joblib.load(self.model_path)
+            self.features = list(bundle["features"])
+            self.pipeline = bundle["model"]
 
     def predict(self, features: dict[str, Any]) -> tuple[str, float]:
+        with self._lock:
+            return self._predict(features)
+
+    def _predict(self, features: dict[str, Any]) -> tuple[str, float]:
         import pandas as pd
 
         self.load()
