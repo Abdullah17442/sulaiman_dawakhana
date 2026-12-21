@@ -177,13 +177,17 @@ export function createMockApiClient({ latencyMs = 400 }: MockOptions = {}): ApiC
       const answerType = index === 6 ? "gender" : "yes_no";
       if (answer !== "stop" && (answerType === "gender"
         ? !["male", "female"].includes(answer)
-        : !["yes", "no"].includes(answer))) {
+        : !["yes", "no", "not sure"].includes(answer))) {
         fail(422, "INVALID_SCREENING_ANSWER", "Choose one of the answers shown for this question.");
       }
       const userMessage: ChatMessage = {
         message_id: nextId("msg_user"),
         role: "user",
-        message: answer === "stop" ? "Stop screening" : answer.charAt(0).toUpperCase() + answer.slice(1),
+        message: answer === "stop"
+          ? "Stop screening"
+          : answer === "not sure"
+            ? "Not sure (counted as No)"
+            : answer.charAt(0).toUpperCase() + answer.slice(1),
         message_type: "text",
         created_at: now(),
       };

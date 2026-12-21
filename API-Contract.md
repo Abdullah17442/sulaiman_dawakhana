@@ -162,10 +162,12 @@ Starts or resumes a nine-question symptom-and-exposure screen. The request may
 include a `conversation_id`; if omitted, a new conversation is created. Answers
 are submitted one at a time to
 `POST /api/v1/covid-symptom-screening/{conversation_id}/answer` as one of
-`yes`, `no`, `male`, `female`, or `stop`. The gender options reflect the
-underlying research artifact's binary feature and are a limitation of that
-model. `GET /api/v1/covid-symptom-screening/{conversation_id}` returns public
-progress without returning the saved answers.
+`yes`, `no`, `not sure`, `male`, `female`, or `stop`. For yes/no questions,
+`not sure` is recorded and counted as `no` to match the binary research model.
+The gender options reflect the underlying research artifact's binary feature
+and are a limitation of that model.
+`GET /api/v1/covid-symptom-screening/{conversation_id}` returns public progress
+without returning the saved answers.
 
 The final response includes a `symptom` prediction with an assessment. It does
 not include a confidence score. Model scores in `[0.10, 0.25)` are abstained

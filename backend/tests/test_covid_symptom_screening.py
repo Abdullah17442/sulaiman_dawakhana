@@ -128,7 +128,7 @@ class CovidSymptomScreeningFlowTests(unittest.IsolatedAsyncioTestCase):
     async def test_screen_records_answers_and_predicts_after_nine_answers(self) -> None:
         started = await self.service.start()
         conversation_id = started["conversation_id"]
-        answers = ["yes", "no", "yes", "yes", "no", "no", "female", "no", "yes"]
+        answers = ["not sure", "no", "yes", "yes", "no", "no", "female", "no", "yes"]
         for answer in answers:
             result = await self.service.answer(conversation_id, answer)
 
@@ -141,7 +141,7 @@ class CovidSymptomScreeningFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             features,
             {
-                "cough": 1,
+                "cough": 0,
                 "fever": 0,
                 "sore_throat": 1,
                 "shortness_of_breath": 1,
@@ -155,6 +155,10 @@ class CovidSymptomScreeningFlowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             self.messages.records[-1]["message_type"],
             "prediction",
+        )
+        self.assertEqual(
+            self.messages.records[1]["content"],
+            "Not sure (counted as No)",
         )
 
     async def test_shortness_of_breath_shows_urgent_care_caveat(self) -> None:
@@ -181,6 +185,16 @@ class CovidSymptomScreeningFlowTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(self.conversations.screening["step"], 0)
         self.assertEqual(len(self.messages.records), 1)
+
+    async def test_not_sure_is_not_valid_for_the_gender_question(self) -> None:
+        conversation_id = (await self.service.start())["conversation_id"]
+        for _ in range(6):
+            await self.service.answer(conversation_id, "no")
+
+        with self.assertRaises(ScreeningAnswerError):
+            await self.service.answer(conversation_id, "not sure")
+
+        self.assertEqual(self.conversations.screening["step"], 6)
 
 
 class SymptomPredictionPersistenceTests(unittest.IsolatedAsyncioTestCase):
@@ -231,7 +245,7 @@ class CovidSymptomScreeningAPITests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             response = await client.post(
                 "/api/v1/covid-symptom-screening/conv_1/answer",
-                json={"answer": "not sure"},
+                json={"answer": "maybe"},
             )
 
         self.assertEqual(response.status_code, 422)

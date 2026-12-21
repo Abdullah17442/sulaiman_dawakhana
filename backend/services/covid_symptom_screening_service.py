@@ -262,7 +262,11 @@ class CovidSymptomScreeningService:
             }
 
         question = QUESTIONS[step]
-        allowed = {"male", "female"} if question["type"] == "gender" else {"yes", "no"}
+        allowed = (
+            {"male", "female"}
+            if question["type"] == "gender"
+            else {"yes", "no", "not sure"}
+        )
         if answer not in allowed:
             raise ScreeningAnswerError(
                 "Choose one of the answers shown for this question."
@@ -272,7 +276,9 @@ class CovidSymptomScreeningService:
         answers = {**state.get("answers", {}), question["field"]: value}
         next_step = step + 1
         user_message = await self._insert_message(
-            conversation_id, "user", answer.capitalize()
+            conversation_id,
+            "user",
+            "Not sure (counted as No)" if answer == "not sure" else answer.capitalize(),
         )
         state.update({"answers": answers, "step": next_step})
 

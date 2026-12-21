@@ -31,6 +31,7 @@ const followUpQuestions = [
 ];
 
 const followUpAnswers = ["Yes", "No", "Not sure"];
+const symptomAnswers = ["yes", "no", "not sure"];
 const inactiveScreening: CovidScreeningState = {
   active: false,
   status: null,
@@ -235,8 +236,11 @@ export function ChatWorkspace({ conversationId: initialConversationId }: { conve
               {screening.active ? (
                 <>
                   <p>Question {(screening.question_index ?? 0) + 1} of 9</p>
+                  {screening.answer_type === "yes_no" && (
+                    <p>&quot;Not sure&quot; is counted as &quot;No&quot; for this research screen.</p>
+                  )}
                   <div className="follow-up-options">
-                    {(screening.answer_type === "gender" ? ["male", "female"] : ["yes", "no"]).map((answer) => (
+                    {(screening.answer_type === "gender" ? ["male", "female"] : symptomAnswers).map((answer) => (
                       <button
                         key={answer}
                         type="button"

@@ -23,7 +23,7 @@ class StartScreeningRequest(BaseModel):
 
 
 class AnswerScreeningRequest(BaseModel):
-    answer: Literal["yes", "no", "male", "female", "stop"]
+    answer: Literal["yes", "no", "not sure", "male", "female", "stop"]
 
 
 def _service(

@@ -225,7 +225,9 @@ describe("ChatWorkspace", () => {
     expect(await screen.findByText(/I can run a short COVID symptom screen/)).toBeTruthy();
     expect(screen.getByText("Question 1 of 9")).toBeTruthy();
 
-    const answers = ["Yes", "No", "Yes", "No", "No", "No", "Female", "No", "Yes"];
+    expect(screen.getByText('"Not sure" is counted as "No" for this research screen.')).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Custom answer" })).toBeNull();
+    const answers = ["Not sure", "No", "Yes", "No", "No", "No", "Female", "No", "Yes"];
     for (const answer of answers) {
       await user.click(await screen.findByRole("button", { name: answer }));
     }
