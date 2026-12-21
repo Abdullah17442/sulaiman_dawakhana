@@ -23,6 +23,7 @@ from backend.guardrails.agent_limits import (
 from backend.guardrails.result_protection import explainable_result
 from backend.shared.preprocessing.text_preprocessing import (
     TEXT_FEATURE_NAMES,
+    calculate_absolute_counts,
     preprocess_text,
 )
 from backend.modules.prediction.schemas import TextPredictionRequest
@@ -118,6 +119,21 @@ def _missing_fields(values: dict[str, Any]) -> list[str]:
     ]
 
 
+def _calculated_counts(
+    stored: dict[str, Any], accepted: dict[str, Any]
+) -> dict[str, float]:
+    """Absolute counts to fill in, never replacing one the user or lab gave."""
+    previous = calculate_absolute_counts(stored)
+    return {
+        name: count
+        for name, count in calculate_absolute_counts({**stored, **accepted}).items()
+        if name not in accepted
+        # A stored count equal to the old calculation was calculated, so keep it in step.
+        and (stored.get(name) is None or stored[name] == previous.get(name))
+        and stored.get(name) != count
+    }
+
+
 def _public_prediction(prediction: dict[str, Any]) -> dict[str, Any]:
     return {
         "prediction_id": prediction["prediction_id"],
@@ -143,7 +159,8 @@ TOOL_PARAMETERS: dict[str, dict[str, Any]] = {
                 "type": "object",
                 "description": (
                     "Blood-count fields the user supplied, by field name. Include "
-                    "only fields the user gave; never guess a missing value."
+                    "only fields the user gave; never guess a missing value. Copy "
+                    "each number as printed, without converting units."
                 ),
                 "properties": {
                     name: (
@@ -219,20 +236,23 @@ def create_agent_tools(
             except (ValidationError, TypeError, ValueError) as exc:
                 rejected[name] = str(exc)
 
+        calculated: dict[str, float] = {}
         if accepted:
+            calculated = _calculated_counts(context.current_values, accepted)
             try:
                 context.current_values = (
                     await context.conversations.merge_collected_values(
-                        context.conversation_id, accepted
+                        context.conversation_id, {**accepted, **calculated}
                     )
                 )
             except Exception as exc:
                 return _record_exception(context, exc)
-            context.changed_value_fields.update(accepted)
+            context.changed_value_fields.update(accepted, calculated)
 
         return {
             "ok": True,
             "accepted_fields": accepted,
+            "calculated_fields": calculated,
             "rejected_fields": rejected,
             "still_missing_fields": _missing_fields(context.current_values),
         }
