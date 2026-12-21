@@ -52,7 +52,7 @@ class UploadedReportTests(unittest.IsolatedAsyncioTestCase):
 
     async def upload(self, data=None) -> httpx.Response:
         with patch(
-            "backend.api.documents.DocumentExtractionService.extract_image",
+            "backend.documents.DocumentExtractionService.extract_image",
             return_value=EXTRACTED,
         ):
             return await self.request(
@@ -89,7 +89,7 @@ class UploadedReportTests(unittest.IsolatedAsyncioTestCase):
     async def test_database_failure_still_returns_the_extracted_text(self) -> None:
         self.database["uploaded_test_reports"].insert_one.side_effect = PyMongoError()
 
-        with self.assertLogs("backend.api.documents", level="ERROR"):
+        with self.assertLogs("backend.documents", level="ERROR"):
             response = await self.upload()
 
         self.assertEqual(response.status_code, 200)

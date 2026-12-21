@@ -3,7 +3,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Request
 from pydantic import BaseModel
 
-from backend.api.errors import api_error
+from backend.errors import api_error
 from backend.database.repositories import ConversationRepository
 from backend.services.covid_symptom_screening_service import (
     CovidSymptomScreeningService,

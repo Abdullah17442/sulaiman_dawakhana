@@ -2,7 +2,7 @@ import logging
 
 from fastapi import APIRouter, Request
 
-from backend.api.errors import api_error
+from backend.errors import api_error
 from backend.database.repositories import (
     ConversationRepository,
     MessageRepository,

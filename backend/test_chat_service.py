@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from backend.api.chat import chat_history, send_message
+from backend.chat import chat_history, send_message
 from backend.config.settings import get_settings
 from backend.gemini.client import (
     GeminiClient,
@@ -335,7 +335,7 @@ class ChatAPITests(unittest.IsolatedAsyncioTestCase):
         # Routing is tested here; the topic check is tested in test_guardrails.py.
         allow_all = MagicMock()
         allow_all.check = AsyncMock(return_value=TopicDecision(ALLOWED, "test"))
-        patcher = patch("backend.api.chat.TopicGuard", return_value=allow_all)
+        patcher = patch("backend.chat.TopicGuard", return_value=allow_all)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -367,11 +367,11 @@ class ChatAPITests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "backend.api.chat.ConversationRepository",
+                "backend.chat.ConversationRepository",
                 return_value=conversation_repository,
             ),
             patch(
-                "backend.api.chat.MessageRepository",
+                "backend.chat.MessageRepository",
                 return_value=message_repository,
             ),
         ):
@@ -431,7 +431,7 @@ class ChatAPITests(unittest.IsolatedAsyncioTestCase):
             patch(
                 "backend.services.agent_service.AgentService", return_value=agent
             ),
-            patch("backend.api.chat.PredictionRepository", return_value=predictions),
+            patch("backend.chat.PredictionRepository", return_value=predictions),
         ):
             await send_message(
                 ChatMessageRequest(
@@ -454,8 +454,8 @@ class ChatAPITests(unittest.IsolatedAsyncioTestCase):
         )
 
         with (
-            patch("backend.api.chat.ChatService", return_value=chat),
-            patch("backend.api.chat.PredictionRepository", return_value=predictions),
+            patch("backend.chat.ChatService", return_value=chat),
+            patch("backend.chat.PredictionRepository", return_value=predictions),
         ):
             await send_message(
                 ChatMessageRequest(

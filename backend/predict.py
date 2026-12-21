@@ -1,7 +1,7 @@
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from pathlib import PurePath
 
-from backend.api.errors import api_error
+from backend.errors import api_error
 from backend.config import get_settings
 from backend.guardrails.input_validation import (
     IMAGE_UPLOAD,

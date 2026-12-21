@@ -7,7 +7,7 @@ import asyncio
 
 from pymongo import AsyncMongoClient
 
-from backend.api.chat import reply_to_message
+from backend.chat import reply_to_message
 from backend.config import get_settings
 from backend.database.setup import init_database
 from backend.schemas.chat import ChatMessageRequest

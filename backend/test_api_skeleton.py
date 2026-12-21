@@ -85,7 +85,7 @@ class APISkeletonTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_image_document_extraction_returns_ocr_text(self) -> None:
         with patch(
-            "backend.api.documents.DocumentExtractionService.extract_image",
+            "backend.documents.DocumentExtractionService.extract_image",
             return_value={
                 "extracted_text": "Hemoglobin 12.5 g/dL",
                 "source": {"page_count": 1, "extraction_method": "ocr"},

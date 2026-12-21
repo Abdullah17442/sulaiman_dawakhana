@@ -6,7 +6,7 @@ from uuid import uuid4
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from pymongo.errors import PyMongoError
 
-from backend.api.errors import api_error
+from backend.errors import api_error
 from backend.config import get_settings
 from backend.groq.client import GroqClientError
 from backend.guardrails.input_validation import (

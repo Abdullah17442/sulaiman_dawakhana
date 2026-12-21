@@ -21,11 +21,11 @@ class ImageUploadFormTests(unittest.IsolatedAsyncioTestCase):
         # The X-ray check is tested in test_production_fixes.py; pass it here.
         with (
             patch(
-                "backend.api.predict.PredictionService",
+                "backend.predict.PredictionService",
                 return_value=SimpleNamespace(predict_image=predict_image),
             ),
             patch(
-                "backend.api.predict.XrayCheck",
+                "backend.predict.XrayCheck",
                 return_value=SimpleNamespace(problem=AsyncMock(return_value=None)),
             ),
         ):

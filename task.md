@@ -203,7 +203,12 @@ covid-ai-chatbot/
 │
 ├── backend/                          # FastAPI
 │   ├── main.py                        # Application entry point
-│   ├── api/                           # REST endpoints
+│   ├── chat.py                        # Chat REST endpoints
+│   ├── covid_symptom_screening.py    # Screening REST endpoints
+│   ├── documents.py                   # Document REST endpoints
+│   ├── errors.py                      # API error handling
+│   ├── health.py                      # Health endpoint
+│   ├── predict.py                     # Prediction REST endpoints
 │   ├── controllers/                   # Request handling
 │   ├── services/                      # Business logic
 │   ├── models/                        # Model loading and inference

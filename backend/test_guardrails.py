@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from backend.api.chat import send_message
+from backend.chat import send_message
 from backend.config.settings import Settings
 from backend.groq.client import GroqUnavailableError
 from backend.guardrails.context_limits import MAX_HISTORY_MESSAGE_CHARS, trimmed_history
@@ -286,7 +286,7 @@ class ChatRoutingTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "backend.api.chat.TopicGuard",
+                "backend.chat.TopicGuard",
                 return_value=self.guard_returning(OFF_TOPIC),
             ),
             patch("backend.services.agent_service.AgentService", return_value=agent),
@@ -311,7 +311,7 @@ class ChatRoutingTests(unittest.IsolatedAsyncioTestCase):
         agent.send_message = AsyncMock()
 
         with (
-            patch("backend.api.chat.TopicGuard", return_value=self.guard_returning(MIXED)),
+            patch("backend.chat.TopicGuard", return_value=self.guard_returning(MIXED)),
             patch("backend.services.agent_service.AgentService", return_value=agent),
         ):
             result = await send_message(
@@ -330,7 +330,7 @@ class ChatRoutingTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "backend.api.chat.TopicGuard",
+                "backend.chat.TopicGuard",
                 return_value=self.guard_returning(MEDICAL_LOCATION),
             ),
             patch("backend.services.agent_service.AgentService", return_value=agent),
