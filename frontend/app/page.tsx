@@ -37,7 +37,7 @@ export default function HomePage() {
         <nav className="nav-links" aria-label="Main navigation">
           <a href="#how-it-works">How it works</a>
           <a href="#about">About</a>
-          <Link className="nav-cta" href="/chat">Start a conversation <span aria-hidden="true">↗</span></Link>
+          <Link className="nav-cta" href="/chat" aria-label="Start a conversation">Start<span className="cta-extra"> a conversation</span> <span aria-hidden="true">↗</span></Link>
         </nav>
       </header>
 

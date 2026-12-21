@@ -11,7 +11,7 @@ export default function ChatLayout({ children }: { children: ReactNode }) {
         </Link>
         <nav className="nav-links" aria-label="Main navigation">
           <Link href="/">Home</Link>
-          <Link className="nav-cta" href="/chat">New conversation <span aria-hidden="true">＋</span></Link>
+          <Link className="nav-cta" href="/chat" aria-label="New conversation">New<span className="cta-extra"> conversation</span> <span aria-hidden="true">＋</span></Link>
         </nav>
       </header>
       {children}

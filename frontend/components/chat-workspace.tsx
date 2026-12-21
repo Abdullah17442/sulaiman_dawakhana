@@ -301,8 +301,10 @@ export function ChatWorkspace({ conversationId: initialConversationId }: { conve
               <button type="button" aria-label="Dismiss error" onClick={() => setError("")}>×</button>
             </div>
           )}
-          <ImageUpload disabled={busy || notFound} onUpload={uploadImage} />
-          <DocumentUpload disabled={busy || notFound} onUpload={uploadDocument} />
+          <div className="upload-rows">
+            <ImageUpload disabled={busy || notFound} onUpload={uploadImage} />
+            <DocumentUpload disabled={busy || notFound} onUpload={uploadDocument} />
+          </div>
           <MessageComposer disabled={busy || notFound} onSend={sendMessage} />
         </section>
         <ResultsPanel predictions={predictions} />

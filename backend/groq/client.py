@@ -2,12 +2,30 @@
 
 import asyncio
 import base64
+import logging
 from typing import Any
 
 import httpx
 
 
+logger = logging.getLogger(__name__)
+
 GROQ_CHAT_COMPLETIONS_URL = "https://api.groq.com/openai/v1/chat/completions"
+# Without a cap, Groq estimates the reply size and rejects requests whose estimate
+# is over the model's output-tokens-per-minute limit (1000 on the free tier).
+MAX_REPLY_TOKENS = 600
+
+
+def _log_provider_failure(response: httpx.Response) -> None:
+    """Record why Groq refused a request; the API response hides this detail."""
+    if response.status_code in {200, 201}:
+        return
+    try:
+        error = response.json()["error"]
+        detail = f"{error.get('code')}: {error.get('message')}"
+    except (AttributeError, KeyError, TypeError, ValueError):
+        detail = "no error details"
+    logger.warning("Groq returned HTTP %s (%s)", response.status_code, detail)
 
 
 class GroqClientError(Exception):
@@ -81,6 +99,7 @@ class GroqClient:
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.2,
+            "max_completion_tokens": MAX_REPLY_TOKENS,
         }
         try:
             response = httpx.post(
@@ -94,6 +113,7 @@ class GroqClient:
         except httpx.ConnectError as exc:
             raise GroqUnavailableError() from exc
 
+        _log_provider_failure(response)
         if response.status_code == 408 or response.status_code == 504:
             raise GroqTimeoutError()
         if response.status_code in {429, 500, 502, 503}:
@@ -185,6 +205,7 @@ class GroqClient:
             raise GroqTimeoutError() from exc
         except httpx.ConnectError as exc:
             raise GroqUnavailableError() from exc
+        _log_provider_failure(response)
         if response.status_code == 408 or response.status_code == 504:
             raise GroqTimeoutError()
         if response.status_code in {429, 500, 502, 503}:
@@ -242,6 +263,7 @@ class GroqClient:
             raise GroqTimeoutError() from exc
         except httpx.ConnectError as exc:
             raise GroqUnavailableError() from exc
+        _log_provider_failure(response)
         if response.status_code == 408 or response.status_code == 504:
             raise GroqTimeoutError()
         if response.status_code in {429, 500, 502, 503}:
