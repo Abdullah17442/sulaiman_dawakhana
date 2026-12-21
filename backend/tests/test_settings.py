@@ -17,7 +17,7 @@ class SettingsEnvFileTests(unittest.TestCase):
     def test_env_file_location_is_the_backend_directory(self) -> None:
         self.assertEqual(
             settings_module.BACKEND_ENV_FILE,
-            Path(__file__).resolve().parent / ".env",
+            Path(__file__).resolve().parents[1] / ".env",
         )
 
     def test_loads_backend_env_file_by_absolute_path(self) -> None:

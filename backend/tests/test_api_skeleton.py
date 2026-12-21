@@ -20,7 +20,7 @@ class StartupImportTests(unittest.TestCase):
         subprocess.run(
             [sys.executable, "-c", script],
             check=True,
-            cwd=Path(__file__).resolve().parents[1],
+            cwd=Path(__file__).resolve().parents[2],
             capture_output=True,
             text=True,
         )

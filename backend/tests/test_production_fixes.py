@@ -12,7 +12,7 @@ import httpx
 from PIL import Image, ImageDraw
 
 from backend import main
-from backend import test_agent_service as agent_tests
+from backend.tests import test_agent_service as agent_tests
 from backend.config.settings import Settings
 from backend.gemini.client import GeminiClientError
 from backend.groq.client import GroqClient, GroqUnavailableError

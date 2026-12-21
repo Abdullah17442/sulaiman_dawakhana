@@ -35,7 +35,7 @@ from backend.guardrails.topic_control import (
     TopicDecision,
     TopicGuard,
 )
-from backend import test_agent_service as agent_tests
+from backend.tests import test_agent_service as agent_tests
 from backend.schemas.chat import ChatMessageRequest
 
 
