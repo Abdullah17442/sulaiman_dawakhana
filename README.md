@@ -7,6 +7,7 @@ backend/             FastAPI application
 frontend/            Next.js application
 trained_models/      Model artifacts used by the backend
 requirements.txt     Backend Python dependencies
+requirements-render.txt Render CPU-only PyTorch dependencies
 render.yaml          Render Blueprint for the backend
 ```
 
@@ -19,8 +20,8 @@ backend and model folders must remain in this repository layout.
 Create a Render Blueprint from this repository and set `MONGODB_URI`,
 `GROQ_API_KEY`, and `CORS_ORIGINS` in the Render dashboard. Include the
 production Vercel origin in `CORS_ORIGINS`. Do not commit `backend/.env`.
-The Blueprint installs the root `requirements.txt` and starts
-`backend.main:app`.
+The Blueprint installs `requirements-render.txt` (base dependencies plus
+CPU-only PyTorch and XGBoost wheels) and starts `backend.main:app`.
 
 ## Deploy the frontend to Vercel
 

@@ -27,12 +27,12 @@ Sulaiman_DawaKhana/
 │   ├── test_database_setup.py
 │   ├── test_main.py
 │   ├── test_phase2_prediction.py
-│   ├── api/
-│   │   ├── __init__.py
-│   │   ├── chat.py
-│   │   ├── errors.py
-│   │   ├── health.py
-│   │   └── predict.py
+│   ├── chat.py
+│   ├── covid_symptom_screening.py
+│   ├── documents.py
+│   ├── errors.py
+│   ├── health.py
+│   ├── predict.py
 │   ├── config/
 │   │   ├── __init__.py
 │   │   └── settings.py
@@ -180,13 +180,14 @@ Sulaiman_DawaKhana/
 - `backend/test_main.py`: Tests the FastAPI application entry point.
 - `backend/test_phase2_prediction.py`: Tests Phase 2 prediction behavior.
 
-### Backend API
+### Backend API modules
 
-- `backend/api/__init__.py`: Marks the API directory as a Python package.
-- `backend/api/chat.py`: Defines chat HTTP routes.
-- `backend/api/errors.py`: Defines custom API error handling and validation responses.
-- `backend/api/health.py`: Defines backend health-check routes.
-- `backend/api/predict.py`: Defines text and image prediction HTTP routes.
+- `backend/chat.py`: Defines chat HTTP routes.
+- `backend/covid_symptom_screening.py`: Defines COVID symptom screening routes.
+- `backend/documents.py`: Defines document extraction routes.
+- `backend/errors.py`: Defines custom API error handling and validation responses.
+- `backend/health.py`: Defines backend health-check routes.
+- `backend/predict.py`: Defines text and image prediction HTTP routes.
 
 ### Backend configuration
 

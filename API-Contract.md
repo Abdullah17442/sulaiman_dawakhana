@@ -99,6 +99,8 @@ Illustrative success response (prediction labels and confidence values depend on
 
 - Confidence is optional and must be omitted or null if the model does not provide a meaningful confidence value.
 
+- Before inference, the backend checks that the upload is a chest X-ray (a colour check, then a vision-model check when `GROQ_API_KEY` is set). Anything else returns 422 with code `NOT_A_CHEST_XRAY` and a message the frontend can show as is.
+
 ### Result assessment
 
 Image, text, and symptom-screen predictions, here and in `GET /api/v1/chat/{id}`, also carry an `assessment`: what to tell the user, in plain language. Show this instead of the raw `prediction` label. `prediction` and `confidence` are always the model's unchanged output.
@@ -109,7 +111,7 @@ Image, text, and symptom-screen predictions, here and in `GET /api/v1/chat/{id}`
 
 | **Level** | **When** |
 |---|---|
-| covid | COVID result, confidence above 0.90. The only level that says the result looks like COVID-19. |
+| covid | COVID result, confidence above 0.90. The only level that says the result looks like COVID-19. For the image model the wording also says the model is untested on new patients. |
 | reports | COVID result, 0.70 to 0.90. Asks the user to upload or type in any medical reports. |
 | questions | COVID result, above 0.50 and below 0.70. Yes/no questions are asked through `POST /chat/message`. |
 | test_soon, watch, urgent | Outcome of those questions. |

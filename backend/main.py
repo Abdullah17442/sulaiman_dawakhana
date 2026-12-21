@@ -9,18 +9,18 @@ from pymongo import AsyncMongoClient
 from pymongo.errors import PyMongoError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from backend.api.chat import router as chat_router
-from backend.api.covid_symptom_screening import router as covid_symptom_screening_router
-from backend.api.documents import router as documents_router
-from backend.api.errors import (
+from backend.chat import router as chat_router
+from backend.covid_symptom_screening import router as covid_symptom_screening_router
+from backend.documents import router as documents_router
+from backend.core.http.errors import (
     http_exception_handler,
     unhandled_exception_handler,
     validation_exception_handler,
 )
-from backend.api.health import router as health_router
-from backend.api.predict import router as prediction_router
-from backend.config import get_settings
-from backend.database.setup import init_database
+from backend.modules.health.router import router as health_router
+from backend.modules.prediction.router import router as prediction_router
+from backend.core import get_settings
+from backend.core.database.setup import init_database
 
 logger = logging.getLogger(__name__)
 

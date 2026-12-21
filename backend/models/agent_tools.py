@@ -7,26 +7,30 @@ from typing import Any, Callable
 from google.adk.tools import FunctionTool
 from pydantic import ValidationError
 
-from backend.database.repositories import (
+from backend.core.database.repositories import (
     ConversationRepository,
     PredictionRepository,
 )
-from backend.gemini.client import (
+from backend.shared.llm.gemini_client import (
     GeminiClientError,
     GeminiTimeoutError,
     GeminiUnavailableError,
 )
-from backend.preprocessing.text_preprocessing import (
+from backend.guardrails.agent_limits import (
+    MAX_PREDICTIONS_PER_REQUEST,
+    MAX_TOOL_CALLS,
+)
+from backend.guardrails.result_protection import explainable_result
+from backend.shared.preprocessing.text_preprocessing import (
     TEXT_FEATURE_NAMES,
     preprocess_text,
 )
-from backend.schemas.prediction import TextPredictionRequest
-from backend.services.assessment import explainable_result
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.schemas import TextPredictionRequest
+from backend.modules.prediction.public import PredictionService
 
 logger = logging.getLogger(__name__)
 
-MAX_TOOL_CALLS_PER_REQUEST = 8
+MAX_TOOL_CALLS_PER_REQUEST = MAX_TOOL_CALLS
 SEX_VALUES = {"male", "m", "1", "true", "female", "f", "0", "false"}
 
 
@@ -128,6 +132,70 @@ def _explained_prediction(prediction: dict[str, Any]) -> dict[str, Any]:
     return {"prediction_id": prediction["prediction_id"], **explainable_result(prediction)}
 
 
+_NO_ARGUMENTS: dict[str, Any] = {"type": "object", "properties": {}}
+
+# JSON schemas for the tools' arguments, in the form Groq's tool calling needs.
+TOOL_PARAMETERS: dict[str, dict[str, Any]] = {
+    "save_collected_values": {
+        "type": "object",
+        "properties": {
+            "values": {
+                "type": "object",
+                "description": (
+                    "Blood-count fields the user supplied, by field name. Include "
+                    "only fields the user gave; never guess a missing value."
+                ),
+                "properties": {
+                    name: (
+                        {"type": "string", "description": "male or female"}
+                        if name == "sex"
+                        else {"type": "number"}
+                    )
+                    for name in TEXT_FEATURE_NAMES
+                },
+            }
+        },
+        "required": ["values"],
+    },
+    "confirm_values": _NO_ARGUMENTS,
+    "predict_text": _NO_ARGUMENTS,
+    "get_prediction": {
+        "type": "object",
+        "properties": {"prediction_id": {"type": "string"}},
+        "required": ["prediction_id"],
+    },
+}
+
+
+@dataclass(frozen=True)
+class GroqTool:
+    """A tool as offered to Groq's tool calling; `function` does the work."""
+
+    name: str
+    description: str
+    function: Callable[..., Any]
+    parameters: dict[str, Any]
+
+    def spec(self) -> dict[str, Any]:
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.parameters,
+            },
+        }
+
+
+def groq_tool(function: Callable[..., Any]) -> GroqTool:
+    return GroqTool(
+        name=function.__name__,
+        description=(function.__doc__ or "").strip(),
+        function=function,
+        parameters=TOOL_PARAMETERS[function.__name__],
+    )
+
+
 def create_agent_tools(
     context: AgentToolContext,
     function_tool_factory: Callable[[Callable[..., Any]], Any] = FunctionTool,
@@ -210,7 +278,7 @@ def create_agent_tools(
                 "SCHEMA_VALIDATION_ERROR",
                 "Confirm all collected values before requesting a prediction.",
             )
-        if context.prediction_call_count >= 1:
+        if context.prediction_call_count >= MAX_PREDICTIONS_PER_REQUEST:
             return _tool_error(
                 "SCHEMA_VALIDATION_ERROR",
                 "Only one prediction may be run in a chat request.",
