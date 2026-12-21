@@ -6,6 +6,10 @@ type Env = Record<string, string | undefined>;
  */
 export function deploymentEnvProblem(env: Env): string | null {
   if (env.NEXT_PUBLIC_USE_MOCK_API === "true") return null;
+  const timeout = env.NEXT_PUBLIC_API_TIMEOUT_MS;
+  if (timeout !== undefined && (!/^[1-9]\d*$/.test(timeout) || !Number.isSafeInteger(Number(timeout)))) {
+    return "NEXT_PUBLIC_API_TIMEOUT_MS must be a positive integer.";
+  }
   const apiUrl = env.NEXT_PUBLIC_API_BASE_URL;
   if (apiUrl) {
     return apiUrl.startsWith("https://")

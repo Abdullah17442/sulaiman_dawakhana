@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import nextConfig from "./next.config";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -8,6 +7,10 @@ afterEach(() => {
 
 describe("next.config", () => {
   it("sends security headers on every page", async () => {
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("NEXT_PUBLIC_USE_MOCK_API", "true");
+    vi.resetModules();
+    const { default: nextConfig } = await import("./next.config");
     const rules = (await nextConfig.headers?.()) ?? [];
     const everyPage = rules.find((rule) => rule.source === "/:path*");
     const headers = Object.fromEntries((everyPage?.headers ?? []).map(({ key, value }) => [key, value]));

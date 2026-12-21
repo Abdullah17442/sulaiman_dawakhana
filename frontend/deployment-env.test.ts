@@ -19,4 +19,11 @@ describe("deploymentEnvProblem", () => {
     expect(deploymentEnvProblem({ NEXT_PUBLIC_API_BASE_URL: "http://127.0.0.1:8000" }))
       .toBe("NEXT_PUBLIC_API_BASE_URL must start with https:// on a hosted deploy.");
   });
+
+  it("rejects invalid API timeout configuration", () => {
+    expect(deploymentEnvProblem({
+      NEXT_PUBLIC_API_BASE_URL: "https://api.example.org",
+      NEXT_PUBLIC_API_TIMEOUT_MS: "0",
+    })).toBe("NEXT_PUBLIC_API_TIMEOUT_MS must be a positive integer.");
+  });
 });

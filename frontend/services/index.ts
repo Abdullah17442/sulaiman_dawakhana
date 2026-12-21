@@ -1,7 +1,7 @@
 /**
- * The service layer the UI imports. Set NEXT_PUBLIC_USE_MOCK_API=true to use the
- * Phase 0 fixtures instead of the FastAPI backend; switch it off once the real
- * endpoints are ready. Components do not change either way.
+ * The service layer the UI imports. It calls the FastAPI backend unless
+ * NEXT_PUBLIC_USE_MOCK_API=true selects the Phase 0 fixtures (demo mode).
+ * Components do not change either way.
  */
 import { apiClient, type ApiClient } from "@/services/api-client";
 import { createMockApiClient } from "@/services/mock-api-client";

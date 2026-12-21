@@ -1,5 +1,28 @@
+# Secrets and local settings
 .env
 .env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+.venv-adk/
+venv/
+
+# Frontend
 frontend/node_modules/
 frontend/.next/
-frontend/tsconfig.tsbuildinfo
+frontend/out/
+frontend/coverage/
+frontend/.vercel/
+*.tsbuildinfo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Archives
+*.zip

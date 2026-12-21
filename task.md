@@ -153,7 +153,8 @@ Use one MongoDB database with multiple collections. Since login and user account
 | `conversations` | Conversation ID, creation date, and optional session/client reference. |
 | `messages` | User messages, chatbot responses, role/type, and timestamps. |
 | `predictions` | Model type, prediction, confidence score (if provided), guidance, and timestamp. |
-| `uploaded_files` | File metadata and storage reference, if uploaded images are retained. |
+| `uploaded_covid_xrays` | File metadata and storage reference for uploaded X-rays. |
+| `uploaded_test_reports` | File metadata and extracted text of uploaded test reports. The file is not stored. |
 
 **Image storage:** Images can be processed temporarily and discarded, with only prediction metadata retained. If persistent image storage is required, MongoDB GridFS is an option.
 
@@ -202,7 +203,12 @@ covid-ai-chatbot/
 │
 ├── backend/                          # FastAPI
 │   ├── main.py                        # Application entry point
-│   ├── api/                           # REST endpoints
+│   ├── chat.py                        # Chat REST endpoints
+│   ├── covid_symptom_screening.py    # Screening REST endpoints
+│   ├── documents.py                   # Document REST endpoints
+│   ├── errors.py                      # API error handling
+│   ├── health.py                      # Health endpoint
+│   ├── predict.py                     # Prediction REST endpoints
 │   ├── controllers/                   # Request handling
 │   ├── services/                      # Business logic
 │   ├── models/                        # Model loading and inference
@@ -210,13 +216,12 @@ covid-ai-chatbot/
 │   ├── gemini/                        # Gemini API integration
 │   ├── database/                      # MongoDB connection/repositories
 │   ├── schemas/                       # Pydantic schemas
-│   └── config/                        # Environment configuration
+│   ├── config/                        # Environment configuration
+│   └── .env                           # Backend secrets/configuration
 │
 ├── trained_models/
 │   ├── covid_image_model/             # Image model weights
 │   └── covid_text_model/              # Text model weights
-│
-└── .env                               # Backend secrets/configuration
 ```
 
 ## 9. Important Implementation Considerations

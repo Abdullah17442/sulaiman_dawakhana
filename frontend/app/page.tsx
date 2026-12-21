@@ -37,7 +37,7 @@ export default function HomePage() {
         <nav className="nav-links" aria-label="Main navigation">
           <a href="#how-it-works">How it works</a>
           <a href="#about">About</a>
-          <Link className="nav-cta" href="/chat">Start a conversation <span aria-hidden="true">↗</span></Link>
+          <Link className="nav-cta" href="/chat" aria-label="Start a conversation">Start<span className="cta-extra"> a conversation</span> <span aria-hidden="true">↗</span></Link>
         </nav>
       </header>
 
@@ -46,7 +46,7 @@ export default function HomePage() {
           <span className="eyebrow">Thoughtful health information</span>
           <h1>Clarity for your health, <span>one question</span> at a time.</h1>
           <p className="hero-copy">
-            Explore COVID-19 questions and understand available model results with a calm, guided assistant.
+            Explore COVID-19 questions and understand available model results with a calm, guided agent.
           </p>
           <div className="hero-actions">
             <Link className="button-primary" href="/chat">Start a conversation <span aria-hidden="true">→</span></Link>
@@ -65,7 +65,7 @@ export default function HomePage() {
             <div className="pulse-art"><PulseIllustration /></div>
             <h3>A little more understanding</h3>
             <p>Ask a question, explore a result, or get help finding the right next step.</p>
-            <div className="result-pill"><span>Assistant status</span><strong>Here to help</strong></div>
+            <div className="result-pill"><span>Agent status</span><strong>Here to help</strong></div>
           </article>
           <div className="floating-note"><span aria-hidden="true">✦</span><span>Clear, considered guidance</span></div>
         </div>

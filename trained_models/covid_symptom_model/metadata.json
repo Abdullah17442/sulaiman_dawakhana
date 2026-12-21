@@ -1,0 +1,1 @@
+{"features": ["cough", "fever", "sore_throat", "shortness_of_breath", "head_ache", "age_60_and_above", "gender", "abroad", "contact_with_covid_positive_patient"], "recommended_screening_threshold": 0.15}

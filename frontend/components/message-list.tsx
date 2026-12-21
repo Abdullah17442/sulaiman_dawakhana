@@ -42,7 +42,7 @@ export function MessageList({ messages, loading }: { messages: ChatMessage[]; lo
             key={message.message_id}
             ref={message.message_id === newestId ? newestRef : undefined}
           >
-            <span className="message-meta">{message.role === "assistant" ? "Assistant" : "You"}</span>
+            <span className="message-meta">{message.role === "assistant" ? "Agent" : "You"}</span>
             <p className="message-content">{message.message}</p>
             {timestamp && <time className="message-time" dateTime={message.created_at}>{timestamp}</time>}
           </article>

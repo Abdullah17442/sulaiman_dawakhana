@@ -13,7 +13,15 @@ export type ApiErrorBody = {
 
 export type ChatRole = "user" | "assistant";
 export type MessageType = "text" | "prediction" | "guidance";
-export type PredictionInputType = "image" | "text";
+export type PredictionInputType = "image" | "text" | "symptom";
+export type ScreeningAnswerType = "yes_no" | "gender";
+export type ScreeningStatus = "in_progress" | "completed" | "cancelled";
+export type CovidScreeningState = {
+  active: boolean;
+  status: ScreeningStatus | null;
+  answer_type: ScreeningAnswerType | null;
+  question_index: number | null;
+};
 
 export type ChatMessage = {
   message_id: string;
@@ -24,6 +32,13 @@ export type ChatMessage = {
   created_at: string;
 };
 
+export type AssessmentLevel =
+  | "covid" | "reports" | "questions" | "unclear" | "urgent" | "test_soon" | "watch" | "other"
+  | "symptom_screen_positive" | "symptom_screen_negative" | "symptom_screen_inconclusive" | "symptom_screen_unclear";
+
+/** What to tell the user about a result, decided by the backend's confidence bands. */
+export type Assessment = { level: AssessmentLevel; title: string; message: string };
+
 export type PredictionResult = {
   prediction_id: string;
   conversation_id: string | null;
@@ -31,6 +46,7 @@ export type PredictionResult = {
   prediction: string;
   confidence?: number | null;
   guidance?: string | null;
+  assessment?: Assessment;
   created_at: string;
 };
 
@@ -40,6 +56,8 @@ export type ChatReply = {
   role: "assistant";
   message: string;
   created_at: string;
+  /** Set when the assistant recorded a new model result in this reply. */
+  prediction_id?: string | null;
 };
 
 export type Conversation = {
@@ -47,6 +65,15 @@ export type Conversation = {
   created_at?: string;
   messages: ChatMessage[];
   predictions?: PredictionResult[];
+  covid_symptom_screening?: CovidScreeningState;
+};
+
+export type CovidScreeningResponse = {
+  conversation_id: string;
+  assistant_message: ChatMessage;
+  user_message?: ChatMessage;
+  screening: CovidScreeningState;
+  prediction?: PredictionResult | null;
 };
 
 export type History = {
@@ -60,3 +87,16 @@ export type DeleteConversationResult = {
 };
 
 export type HealthStatus = { status: string; service: string };
+
+export type ExtractedDocument = {
+  document_id: string;
+  conversation_id: string | null;
+  extracted_text: string;
+  source: {
+    filename: string;
+    content_type: string;
+    file_size: number;
+    page_count: number;
+    extraction_method: "pdf_text" | "ocr";
+  };
+};

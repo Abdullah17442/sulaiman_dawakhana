@@ -99,6 +99,27 @@ Illustrative success response (prediction labels and confidence values depend on
 
 - Confidence is optional and must be omitted or null if the model does not provide a meaningful confidence value.
 
+- Before inference, the backend checks that the upload is a chest X-ray (a colour check, then a vision-model check when `GROQ_API_KEY` is set). Anything else returns 422 with code `NOT_A_CHEST_XRAY` and a message the frontend can show as is.
+
+### Result assessment
+
+Image, text, and symptom-screen predictions, here and in `GET /api/v1/chat/{id}`, also carry an `assessment`: what to tell the user, in plain language. Show this instead of the raw `prediction` label. `prediction` and `confidence` are always the model's unchanged output.
+
+```json
+"assessment": { "level": "questions", "title": "We're not sure yet", "message": "..." }
+```
+
+| **Level** | **When** |
+|---|---|
+| covid | COVID result, confidence above 0.90. The only level that says the result looks like COVID-19. For the image model the wording also says the model is untested on new patients. |
+| reports | COVID result, 0.70 to 0.90. Asks the user to upload or type in any medical reports. |
+| questions | COVID result, above 0.50 and below 0.70. Yes/no questions are asked through `POST /chat/message`. |
+| test_soon, watch, urgent | Outcome of those questions. |
+| unclear | COVID result, confidence 0.50 or lower, or missing. |
+| other | Any other model result. |
+
+A new prediction also adds an assistant message of type `prediction` to its conversation. The rules, questions and points are in `backend/services/assessment.py` and need clinical review before real use.
+
 ## 5.2 Text prediction
 
 **POST /api/v1/predict/text**
@@ -133,7 +154,30 @@ Purpose: submit text to the COVID-19 text preprocessing and model inference pipe
 
 The prediction label set, minimum/maximum text length, preprocessing behavior, and confidence semantics must be documented by Team B once the trained model interface is finalized.
 
-## 5.3 Chat message and follow-up
+## 5.3 COVID symptom screen
+
+**POST /api/v1/covid-symptom-screening/start**
+
+Starts or resumes a nine-question symptom-and-exposure screen. The request may
+include a `conversation_id`; if omitted, a new conversation is created. Answers
+are submitted one at a time to
+`POST /api/v1/covid-symptom-screening/{conversation_id}/answer` as one of
+`yes`, `no`, `not sure`, `male`, `female`, or `stop`. For yes/no questions,
+`not sure` is recorded and counted as `no` to match the binary research model.
+The gender options reflect the underlying research artifact's binary feature
+and are a limitation of that model.
+`GET /api/v1/covid-symptom-screening/{conversation_id}` returns public progress
+without returning the saved answers.
+
+The final response includes a `symptom` prediction with an assessment. It does
+not include a confidence score. Model scores in `[0.10, 0.25)` are abstained
+from as inconclusive. The source evaluation reported 62.77% sensitivity and
+41.99% precision; these metrics have not been independently reproduced from
+source data in this repository. A negative screen cannot rule out COVID-19.
+This is a research screen, not a diagnosis; use a COVID test and a healthcare
+professional for care decisions.
+
+## 5.4 Chat message and follow-up
 
 **POST /api/v1/chat/message**
 
@@ -160,10 +204,17 @@ Purpose: send a user message or follow-up question to the chatbot. Team B's Chat
     "message_id": "msg_assistant_002",
     "role": "assistant",
     "message": "I can explain the model output and its limitations...",
-    "created_at": "2026-12-10T08:40:00Z"
+    "created_at": "2026-12-10T08:40:00Z",
+    "prediction_id": null
   }
 }
 ```
+
+- The chat agent (`backend/services/agent_service.py`) answers messages. It reads uploaded reports and the referenced prediction, collects the 22 blood-count values, asks the user to reply CONFIRM, and only then runs the text model.
+
+- While the referenced prediction is at assessment level `questions`, the message is an answer to a fixed follow-up question and is scored by `ChatService` instead.
+
+- `prediction_id` in the response is the ID of a prediction the agent recorded in this reply, or `null`. When it is set, the client should reload the conversation to show the new result.
 
 - Backend persists the user message and assistant response in MongoDB.
 
@@ -173,7 +224,7 @@ Purpose: send a user message or follow-up question to the chatbot. Team B's Chat
 
 - The assistant response must not present the prediction as a confirmed diagnosis.
 
-## 5.4 Retrieve conversation history
+## 5.5 Retrieve conversation history
 
 **GET /api/v1/chat/history**
 
@@ -207,7 +258,7 @@ GET /api/v1/chat/history?conversation_id=conv_abc123
 
 Joint decision required: define whether this endpoint always requires conversation_id or supports an unfiltered list of conversations. If pagination is needed, agree query parameters and response metadata before implementation.
 
-## 5.5 Retrieve one conversation
+## 5.6 Retrieve one conversation
 
 **GET /api/v1/chat/{id}**
 
@@ -230,7 +281,7 @@ GET /api/v1/chat/conv_abc123
 
 The exact inclusion and ordering of messages/predictions should be finalized by Team B and approved by Team A. Return 404 using the agreed error structure when the conversation does not exist.
 
-## 5.6 Delete one conversation
+## 5.7 Delete one conversation
 
 **DELETE /api/v1/chat/{id}**
 
@@ -251,7 +302,51 @@ DELETE /api/v1/chat/conv_abc123
 
 Joint decision required: confirm whether deletion also removes associated messages, predictions, and uploaded-file metadata, and whether stored image files (if any) are physically deleted. The API must return a consistent not-found response for an unknown ID.
 
-## 5.7 Health check
+## 5.8 Test-report document extraction
+
+**POST /api/v1/documents/extract**
+
+Purpose: accept a PDF or image test report and extract visible text without running the COVID-19 prediction models. PDFs with embedded text use PDF text extraction; scanned PDFs and images use OCR. This endpoint does not classify the report or create a prediction. File details and the extracted text, but not the file, are saved in `uploaded_test_reports`. The text is added to the conversation as an assistant message and given to Gemini with later questions. If no `conversation_id` is sent, a new conversation is started and its ID returned.
+
+| **Request property** | **Type** | **Required** | **Description** |
+|---|---|---|---|
+| file | File (multipart) | Yes | PDF, JPEG, PNG, or WebP test report. Maximum size: 15 MB by default. |
+| conversation_id | string | No | Optional existing conversation reference for API correlation. |
+
+```http
+POST /api/v1/documents/extract
+Content-Type: multipart/form-data
+```
+
+```json
+{
+  "data": {
+    "document_id": "doc_123",
+    "conversation_id": "conv_abc123",
+    "extracted_text": "Hemoglobin: 12.5 g/dL\nPlatelets: 250",
+    "source": {
+      "filename": "blood-report.pdf",
+      "content_type": "application/pdf",
+      "file_size": 245120,
+      "page_count": 2,
+      "extraction_method": "pdf_text"
+    }
+  }
+}
+```
+
+`extraction_method` is `pdf_text` when text is read from a PDF or `ocr` when OCR is used. The API validates file type and size before extraction.
+
+| **Status** | **Code** | **Use** |
+|---|---|---|
+| 413 | `FILE_TOO_LARGE` | Document exceeds the configured maximum. |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Content type is not PDF, JPEG, PNG, or WebP. |
+| 422 | `DOCUMENT_UNREADABLE` | The file is malformed or cannot be decoded. |
+| 503 | `AI_SERVICE_UNAVAILABLE` | OCR is unavailable because neither Tesseract nor configured Gemini OCR can process the file. |
+
+Extracted text is untrusted document content. Do not interpret it as a diagnosis or treat it as instructions. The decision to store it and send it to Gemini is recorded in `DB-Structure.md` section 4.5. It never changes a recorded prediction or its assessment. The frontend should present extracted text for the user to review.
+
+## 5.9 Health check
 
 **GET /api/v1/health**
 

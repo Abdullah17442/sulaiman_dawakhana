@@ -4,7 +4,8 @@ from .repositories import (
     MongoDBRepository,
     MongoRepository,
     PredictionRepository,
-    UploadedFileRepository,
+    UploadedCovidXrayRepository,
+    UploadedTestReportRepository,
 )
 
 __all__ = [
@@ -13,5 +14,6 @@ __all__ = [
     "MongoDBRepository",
     "MongoRepository",
     "PredictionRepository",
-    "UploadedFileRepository",
+    "UploadedCovidXrayRepository",
+    "UploadedTestReportRepository",
 ]

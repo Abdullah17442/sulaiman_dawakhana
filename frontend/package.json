@@ -2,8 +2,9 @@
   "name": "covid-ai-chatbot-frontend",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "engines": {
-    "node": ">=20.9.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -12,8 +13,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "vercel-build": "npm run lint && npm run typecheck && npm test && next build"
+    "test": "NODE_ENV=test vitest run",
+    "vercel-build": "npm run lint && npm run typecheck && npm test -- --maxWorkers=2 && next build"
   },
   "dependencies": {
     "next": "^16.1.0",
@@ -27,7 +28,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "eslint": "^10.16.0",
+    "eslint": "9.39.5",
     "eslint-config-next": "^16.1.0",
     "jsdom": "^29.1.1",
     "typescript": "^5.7.0",

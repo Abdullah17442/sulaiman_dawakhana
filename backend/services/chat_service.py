@@ -1,27 +1,65 @@
-"""Conversation persistence and Gemini-backed follow-up responses."""
+"""Conversation persistence and Groq-backed follow-up responses."""
 
+import json
 from datetime import datetime, timezone
-import os
-from typing import Any
+from typing import Any, Protocol
 from uuid import uuid4
 
-from backend.database.repositories import (
+from backend.core.settings import get_settings
+from backend.core.http.errors import PredictionNotFoundError
+from backend.core.database.repositories import (
     ConversationRepository,
     MessageRepository,
     PredictionRepository,
+    UploadedTestReportRepository,
 )
+from backend.shared.llm.groq_client import GroqClient
+from backend.guardrails.context_limits import readable_reports, trimmed_history
+from backend.guardrails.output_checks import check_reply
+from backend.guardrails.prompt_rules import CHAT_SYSTEM_INSTRUCTION
+from backend.guardrails.result_protection import explainable_result
+from backend.modules.assessment.public import (
+    announcement,
+    ask_next,
+    assess,
+    next_question,
+    parse_answer,
+    record_answer,
+)
+
+HISTORY_MESSAGES = 10
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class GroqTextGenerator(Protocol):
+    async def generate_content(
+        self, prompt: str, system_instruction: str
+    ) -> str: ...
+
+
 class ChatService:
-    def __init__(self, database: Any | None = None) -> None:
+    def __init__(
+        self,
+        database: Any | None = None,
+        groq_client: GroqTextGenerator | None = None,
+        gemini_client: GroqTextGenerator | None = None,
+    ) -> None:
         self.database = database
         self.conversations = ConversationRepository(database) if database is not None else None
         self.messages = MessageRepository(database) if database is not None else None
         self.predictions = PredictionRepository(database) if database is not None else None
+        self.reports = (
+            UploadedTestReportRepository(database) if database is not None else None
+        )
+        settings = get_settings()
+        self.groq_client = groq_client or gemini_client or GroqClient(
+            api_key=settings.groq_api_key,
+            model=settings.groq_model,
+            timeout_ms=settings.groq_timeout_ms,
+        )
 
     async def _ensure_conversation(self, conversation_id: str | None) -> str:
         conversation_id = conversation_id or f"conv_{uuid4().hex}"
@@ -40,59 +78,130 @@ class ChatService:
                 )
         return conversation_id
 
-    def _fallback_reply(
+    async def add_report(self, report: dict[str, Any]) -> str:
+        """Save an uploaded report and show its text in the chat."""
+        conversation_id = await self._ensure_conversation(report["conversation_id"])
+        now = utc_now()
+        await self.reports.insert(
+            {**report, "conversation_id": conversation_id, "created_at": now}
+        )
+        text = report["extracted_text"]
+        await self.messages.insert(
+            {
+                "message_id": f"msg_{uuid4().hex}",
+                "conversation_id": conversation_id,
+                "role": "assistant",
+                "content": (
+                    f"This is the text I read from {report['filename']}. Please check that "
+                    f"it is right. You can now ask me about it.\n\n{text}"
+                    if text
+                    else f"I could not read any text in {report['filename']}."
+                ),
+                "message_type": "guidance",
+                "prediction_id": None,
+                "created_at": now,
+            }
+        )
+        await self.conversations.touch(conversation_id, now)
+        return conversation_id
+
+    async def record_fixed_reply(
         self,
         message: str,
-        prediction: dict[str, Any] | None,
-    ) -> str:
-        if prediction is not None:
-            label = prediction.get("prediction", "an unspecified result")
-            return (
-                f"The recorded model result is {label}. This is decision support, "
-                "not a confirmed diagnosis. I can discuss the result and its limitations, "
-                "but you should consult a qualified healthcare professional."
-            )
-        return (
-            "I can help explain the model result and its limitations. "
-            "For medical symptoms or concerns, consult a qualified healthcare professional."
+        reply: str,
+        conversation_id: str | None = None,
+        prediction_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Save a user message with a reply written by code, without calling the AI."""
+        conversation_id = await self._ensure_conversation(conversation_id)
+        await self.messages.insert(
+            {
+                "message_id": f"msg_{uuid4().hex}",
+                "conversation_id": conversation_id,
+                "role": "user",
+                "content": message,
+                "message_type": "text",
+                "prediction_id": prediction_id,
+                "created_at": utc_now(),
+            }
         )
+        assistant_message_id = f"msg_{uuid4().hex}"
+        created_at = utc_now()
+        await self.messages.insert(
+            {
+                "message_id": assistant_message_id,
+                "conversation_id": conversation_id,
+                "role": "assistant",
+                "content": reply,
+                "message_type": "guidance",
+                "prediction_id": prediction_id,
+                "created_at": created_at,
+            }
+        )
+        await self.conversations.touch(conversation_id, created_at)
+        return {
+            "conversation_id": conversation_id,
+            "message_id": assistant_message_id,
+            "role": "assistant",
+            "message": reply,
+            "created_at": created_at,
+            "prediction_id": None,
+        }
+
+    async def _readable_reports(self, conversation_id: str) -> list[dict[str, str]]:
+        if self.reports is None:
+            return []
+        return readable_reports(await self.reports.list_for_conversation(conversation_id))
 
     async def _generate_reply(
         self,
         message: str,
         prediction: dict[str, Any] | None,
         history: list[dict[str, Any]],
+        reports: list[dict[str, str]],
     ) -> str:
-        api_key = os.getenv("GEMINI_API_KEY")
-        if not api_key:
-            return self._fallback_reply(message, prediction)
-
-        context = []
-        if prediction:
-            context.append(
-                "Recorded trained-model prediction "
-                f"(must not be changed): {prediction.get('prediction')}. "
-                f"Guidance: {prediction.get('guidance')}"
-            )
-        for item in history[-10:]:
-            context.append(f"{item.get('role')}: {item.get('content')}")
-        prompt = (
-            "You are a medical decision-support assistant. Explain the available "
-            "model result only; never confirm a diagnosis or invent clinical findings. "
-            "Direct the user to qualified care. "
-            f"Context:\n{' '.join(context)}\nUser: {message}"
+        assessment = assess(prediction) if prediction is not None else None
+        recorded = explainable_result(prediction) if prediction is not None else None
+        context = {
+            "recorded_prediction": recorded,
+            "assessment": assessment,
+            "uploaded_test_reports": reports,
+            "conversation_history": trimmed_history(history, HISTORY_MESSAGES),
+            "current_user_message": message,
+        }
+        reply = await self.groq_client.generate_content(
+            json.dumps(context, ensure_ascii=False),
+            CHAT_SYSTEM_INSTRUCTION,
         )
-        try:
-            from google import genai
+        return check_reply(reply, has_recorded_result=prediction is not None)
 
-            client = genai.Client(api_key=api_key)
-            response = client.models.generate_content(
-                model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash"),
-                contents=prompt,
+    async def _reply(
+        self,
+        message: str,
+        prediction: dict[str, Any] | None,
+        history: list[dict[str, Any]],
+        reports: list[dict[str, str]],
+    ) -> str:
+        if prediction is None or assess(prediction)["level"] != "questions":
+            return await self._generate_reply(message, prediction, history, reports)
+
+        follow_up = prediction.get("follow_up") or {}
+        asked = follow_up.get("asked")
+        answer = parse_answer(message) if asked else None
+        if answer is None:
+            explanation = await self._generate_reply(message, prediction, history, reports)
+            follow_up = ask_next(follow_up)
+            reply = f"{explanation}\n\n{next_question(follow_up).text}"
+        else:
+            follow_up = record_answer(follow_up, asked, answer)
+            question = next_question(follow_up)
+            reply = (
+                f"Thank you. {question.text}"
+                if question
+                else announcement({**prediction, "follow_up": follow_up})
             )
-            return getattr(response, "text", None) or self._fallback_reply(message, prediction)
-        except Exception:
-            return self._fallback_reply(message, prediction)
+        await self.predictions.save_follow_up(prediction["prediction_id"], follow_up)
+        return reply
 
     async def send_message(
         self,
@@ -103,10 +212,17 @@ class ChatService:
         conversation_id = await self._ensure_conversation(conversation_id)
         history = await self.messages.list_for_conversation(conversation_id) if self.messages else []
         prediction = None
-        if prediction_id and self.predictions:
+        if prediction_id:
+            if self.predictions is None:
+                raise PredictionNotFoundError()
             prediction = await self.predictions.find_by_application_id(
                 "prediction_id", prediction_id
             )
+            if (
+                prediction is None
+                or prediction.get("conversation_id") != conversation_id
+            ):
+                raise PredictionNotFoundError()
         now = utc_now()
         user_message_id = f"msg_{uuid4().hex}"
         if self.messages:
@@ -121,7 +237,8 @@ class ChatService:
                     "created_at": now,
                 }
             )
-        reply = await self._generate_reply(message, prediction, history)
+        reports = await self._readable_reports(conversation_id)
+        reply = await self._reply(message, prediction, history, reports)
         assistant_message_id = f"msg_{uuid4().hex}"
         created_at = utc_now()
         if self.messages:
