@@ -15,21 +15,21 @@ from google.adk.sessions import InMemorySessionService
 from google.adk.tools import FunctionTool
 from google.genai import types
 
-from backend.config.settings import Settings, get_settings
-from backend.database.repositories import (
+from backend.core.settings import Settings, get_settings
+from backend.core.database.repositories import (
     ConversationRepository,
     MessageRepository,
     PredictionRepository,
     UploadedTestReportRepository,
 )
-from backend.gemini.client import (
+from backend.shared.llm.gemini_client import (
     GeminiClientError,
     GeminiConfigurationError,
     GeminiMalformedResponseError,
     GeminiTimeoutError,
     GeminiUnavailableError,
 )
-from backend.groq.client import (
+from backend.shared.llm.groq_client import (
     GroqClient,
     GroqClientError,
     GroqConfigurationError,
@@ -56,10 +56,10 @@ from backend.models.agent_tools import (
     create_agent_tools,
     groq_tool,
 )
-from backend.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
-from backend.services.assessment import announcement, ask_next, assess
-from backend.services.chat_service import PredictionNotFoundError
-from backend.services.prediction_service import PredictionService
+from backend.shared.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
+from backend.modules.assessment.public import announcement, ask_next, assess
+from backend.core.http.errors import PredictionNotFoundError
+from backend.modules.prediction.public import PredictionService
 
 logger = logging.getLogger(__name__)
 

@@ -4,7 +4,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_TEXT_MODEL_PATH = PROJECT_ROOT / "trained_models" / "covid_text_model" / "covid(text).joblib"
 
 

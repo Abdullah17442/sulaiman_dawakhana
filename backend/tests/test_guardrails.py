@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from backend.chat import send_message
-from backend.config.settings import Settings
-from backend.groq.client import GroqUnavailableError
+from backend.core.settings import Settings
+from backend.shared.llm.groq_client import GroqUnavailableError
 from backend.guardrails.context_limits import MAX_HISTORY_MESSAGE_CHARS, trimmed_history
 from backend.guardrails.input_validation import (
     DOCUMENT_UPLOAD,

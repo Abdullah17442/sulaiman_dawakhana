@@ -4,8 +4,8 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from backend.database.repositories import ConversationRepository, MessageRepository
-from backend.services.prediction_service import PredictionService
+from backend.core.database.repositories import ConversationRepository, MessageRepository
+from backend.modules.prediction.public import PredictionService
 
 QUESTIONS = (
     {

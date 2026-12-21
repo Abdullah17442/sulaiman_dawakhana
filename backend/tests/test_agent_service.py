@@ -4,12 +4,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-from backend.config.settings import Settings, get_settings
-from backend.gemini.client import GeminiClientError, GeminiConfigurationError
-from backend.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
+from backend.core.settings import Settings, get_settings
+from backend.shared.llm.gemini_client import GeminiClientError, GeminiConfigurationError
+from backend.shared.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
 from backend.services.agent_service import AgentService, CONFIRMATION_MARKER
-from backend.services.assessment import FOLLOW_UP_QUESTIONS
-from backend.services.chat_service import PredictionNotFoundError
+from backend.modules.assessment.public import FOLLOW_UP_QUESTIONS
+from backend.core.http.errors import PredictionNotFoundError
 
 
 class FakeTool:
@@ -602,7 +602,7 @@ class GeminiApiKeyMappingTests(unittest.TestCase):
                     "GOOGLE_API_KEY": "google-value",
                 },
                 clear=True,
-            ), patch("backend.config.settings.load_dotenv"):
+            ), patch("backend.core.settings.load_dotenv"):
                 settings = get_settings()
                 self.assertEqual(settings.gemini_api_key, "gemini-value")
                 self.assertEqual(settings.google_api_key, "gemini-value")
@@ -617,7 +617,7 @@ class GeminiApiKeyMappingTests(unittest.TestCase):
                 os.environ,
                 {"GOOGLE_API_KEY": "google-value"},
                 clear=True,
-            ), patch("backend.config.settings.load_dotenv"):
+            ), patch("backend.core.settings.load_dotenv"):
                 settings = get_settings()
                 self.assertEqual(settings.gemini_api_key, "google-value")
                 self.assertEqual(settings.google_api_key, "google-value")

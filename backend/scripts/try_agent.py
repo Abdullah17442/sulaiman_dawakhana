@@ -8,8 +8,8 @@ import asyncio
 from pymongo import AsyncMongoClient
 
 from backend.chat import reply_to_message
-from backend.config import get_settings
-from backend.database.setup import init_database
+from backend.core import get_settings
+from backend.core.database.setup import init_database
 from backend.schemas.chat import ChatMessageRequest
 
 

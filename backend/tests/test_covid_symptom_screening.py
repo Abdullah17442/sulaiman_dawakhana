@@ -5,13 +5,13 @@ import httpx
 
 from backend.main import app
 from backend.models.covid_symptom_model import CovidSymptomModel
-from backend.services.assessment import assess
+from backend.modules.assessment.public import assess
 from backend.services.covid_symptom_screening_service import (
     QUESTIONS,
     CovidSymptomScreeningService,
     ScreeningAnswerError,
 )
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.public import PredictionService
 
 
 class ScreeningModelTests(unittest.TestCase):

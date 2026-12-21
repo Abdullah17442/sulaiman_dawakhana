@@ -11,6 +11,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 logger = logging.getLogger(__name__)
 
 
+class PredictionNotFoundError(ValueError):
+    """Raised when a prediction is not associated with the active conversation."""
+
+
 def api_error(
     status_code: int,
     code: str,

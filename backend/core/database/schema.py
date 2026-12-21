@@ -7,7 +7,7 @@ message length) are deliberately not duplicated here (DB-Structure.md §7).
 
 from typing import Any
 
-from backend.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
+from backend.shared.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
 
 NON_EMPTY_STRING: dict[str, Any] = {"bsonType": "string", "minLength": 1}
 OPTIONAL_STRING: dict[str, Any] = {"bsonType": ["string", "null"]}

@@ -4,14 +4,14 @@ import json
 import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from backend.services.assessment import (
+from backend.modules.assessment.public import (
     FOLLOW_UP_QUESTIONS,
     assess,
     parse_answer,
     record_answer,
 )
 from backend.services.chat_service import ChatService
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.public import PredictionService
 
 
 def prediction(confidence, label="Covid", **extra):
@@ -160,7 +160,7 @@ class AnnouncedPredictionTests(unittest.IsolatedAsyncioTestCase):
         service = PredictionService(router=router)
         service.predictions = MagicMock(insert=AsyncMock())
         service.messages = MagicMock(insert=AsyncMock())
-        with patch("backend.services.prediction_service.preprocess_image"):
+        with patch("backend.modules.prediction.service.preprocess_image"):
             result = await service.predict_image(b"x", "image/png", "conv_1", announce=True)
         return result, service
 

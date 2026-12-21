@@ -2,12 +2,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from backend.database.schema import (
+from backend.core.database.schema import (
     COLLECTED_VALUE_FIELDS,
     COLLECTION_INDEXES,
     COLLECTION_VALIDATORS,
 )
-from backend.database.setup import DATABASE_NAME, init_database
+from backend.core.database.setup import DATABASE_NAME, init_database
 
 
 def make_fake_db(existing: list[str]) -> MagicMock:
@@ -150,7 +150,7 @@ class SchemaDefinitionTests(unittest.TestCase):
 
 class InitDatabaseTests(unittest.IsolatedAsyncioTestCase):
     async def test_main_reads_mongodb_uri_from_central_settings(self) -> None:
-        from backend.database import setup
+        from backend.core.database import setup
 
         database = MagicMock()
         database.list_collection_names = AsyncMock(return_value=["conversations"])

@@ -5,19 +5,20 @@ from datetime import datetime, timezone
 from typing import Any, Protocol
 from uuid import uuid4
 
-from backend.config.settings import get_settings
-from backend.database.repositories import (
+from backend.core.settings import get_settings
+from backend.core.http.errors import PredictionNotFoundError
+from backend.core.database.repositories import (
     ConversationRepository,
     MessageRepository,
     PredictionRepository,
     UploadedTestReportRepository,
 )
-from backend.groq.client import GroqClient
+from backend.shared.llm.groq_client import GroqClient
 from backend.guardrails.context_limits import readable_reports, trimmed_history
 from backend.guardrails.output_checks import check_reply
 from backend.guardrails.prompt_rules import CHAT_SYSTEM_INSTRUCTION
 from backend.guardrails.result_protection import explainable_result
-from backend.services.assessment import (
+from backend.modules.assessment.public import (
     announcement,
     ask_next,
     assess,
@@ -31,10 +32,6 @@ HISTORY_MESSAGES = 10
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-class PredictionNotFoundError(ValueError):
-    """Raised when a prediction is not associated with the active conversation."""
 
 
 class GroqTextGenerator(Protocol):

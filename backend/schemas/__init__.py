@@ -6,8 +6,8 @@ from .chat import (
     ConversationDetail,
     ConversationHistory,
 )
-from .common import APIError, APIErrorDetail, DataEnvelope, ErrorEnvelope
-from .prediction import PredictionResponse, TextPredictionRequest
+from backend.shared.schemas.common import APIError, APIErrorDetail, DataEnvelope, ErrorEnvelope
+from backend.modules.prediction.schemas import PredictionResponse, TextPredictionRequest
 
 __all__ = [
     "APIError",

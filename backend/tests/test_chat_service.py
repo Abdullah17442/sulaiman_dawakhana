@@ -4,8 +4,8 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from backend.chat import chat_history, send_message
-from backend.config.settings import get_settings
-from backend.gemini.client import (
+from backend.core.settings import get_settings
+from backend.shared.llm.gemini_client import (
     GeminiClient,
     GeminiClientError,
     GeminiConfigurationError,

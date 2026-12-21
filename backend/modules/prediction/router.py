@@ -1,16 +1,16 @@
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from pathlib import PurePath
 
-from backend.errors import api_error
-from backend.config import get_settings
+from backend.core.http.errors import api_error
+from backend.core import get_settings
 from backend.guardrails.input_validation import (
     IMAGE_UPLOAD,
     XrayCheck,
     too_large_error,
     unsupported_type_error,
 )
-from backend.schemas.prediction import TextPredictionRequest
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.schemas import TextPredictionRequest
+from backend.modules.prediction.public import PredictionService
 
 router = APIRouter(prefix="/predict", tags=["prediction"])
 

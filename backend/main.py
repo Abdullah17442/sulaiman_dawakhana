@@ -12,15 +12,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from backend.chat import router as chat_router
 from backend.covid_symptom_screening import router as covid_symptom_screening_router
 from backend.documents import router as documents_router
-from backend.errors import (
+from backend.core.http.errors import (
     http_exception_handler,
     unhandled_exception_handler,
     validation_exception_handler,
 )
-from backend.health import router as health_router
-from backend.predict import router as prediction_router
-from backend.config import get_settings
-from backend.database.setup import init_database
+from backend.modules.health.router import router as health_router
+from backend.modules.prediction.router import router as prediction_router
+from backend.core import get_settings
+from backend.core.database.setup import init_database
 
 logger = logging.getLogger(__name__)
 

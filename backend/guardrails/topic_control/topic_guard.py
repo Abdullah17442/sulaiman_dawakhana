@@ -24,12 +24,12 @@ import re
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from backend.config.settings import Settings, get_settings
-from backend.database.repositories import MessageRepository
-from backend.groq.client import GroqClient
+from backend.core.settings import Settings, get_settings
+from backend.core.database.repositories import MessageRepository
+from backend.shared.llm.groq_client import GroqClient
 from backend.guardrails.context_limits import trimmed_history
 from backend.guardrails.topic_control.responses import MIXED_TOPIC_REPLY, OFF_TOPIC_REPLY
-from backend.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
+from backend.shared.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
 
 ALLOWED = "allowed"
 MEDICAL_LOCATION = "medical_location"

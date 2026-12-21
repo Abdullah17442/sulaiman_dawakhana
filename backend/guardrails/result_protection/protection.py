@@ -8,7 +8,7 @@ The confidence bands themselves live in services/assessment.py.
 
 from typing import Any
 
-from backend.services.assessment import assess, is_covid_result
+from backend.modules.assessment.public import assess, is_covid_result
 
 
 def explainable_result(prediction: dict[str, Any]) -> dict[str, str | None]:

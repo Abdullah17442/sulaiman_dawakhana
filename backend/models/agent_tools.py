@@ -7,11 +7,11 @@ from typing import Any, Callable
 from google.adk.tools import FunctionTool
 from pydantic import ValidationError
 
-from backend.database.repositories import (
+from backend.core.database.repositories import (
     ConversationRepository,
     PredictionRepository,
 )
-from backend.gemini.client import (
+from backend.shared.llm.gemini_client import (
     GeminiClientError,
     GeminiTimeoutError,
     GeminiUnavailableError,
@@ -21,12 +21,12 @@ from backend.guardrails.agent_limits import (
     MAX_TOOL_CALLS,
 )
 from backend.guardrails.result_protection import explainable_result
-from backend.preprocessing.text_preprocessing import (
+from backend.shared.preprocessing.text_preprocessing import (
     TEXT_FEATURE_NAMES,
     preprocess_text,
 )
-from backend.schemas.prediction import TextPredictionRequest
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.schemas import TextPredictionRequest
+from backend.modules.prediction.public import PredictionService
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,6 @@
 """Coordinates prediction API requests with prediction services."""
 
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.public import PredictionService
 
 
 class PredictionController:

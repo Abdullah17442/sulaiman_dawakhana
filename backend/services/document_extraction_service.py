@@ -7,7 +7,7 @@ from PIL import Image
 from google import genai
 from google.genai import types
 
-from backend.groq.client import GroqClient
+from backend.shared.llm.groq_client import GroqClient
 
 # Scanned PDFs: how many pages to read, and the largest image side sent to OCR.
 MAX_OCR_PAGES = 5

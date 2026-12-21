@@ -6,7 +6,7 @@ indexes that already exist are left alone.
 
 Usage: reads MONGODB_URI from the process environment or backend/.env.
 
-    python -m backend.database.setup
+    python -m backend.core.database.setup
 """
 
 import asyncio
@@ -14,8 +14,8 @@ from typing import Any
 
 from pymongo import AsyncMongoClient
 
-from backend.config.settings import get_settings
-from backend.database.schema import COLLECTION_INDEXES, COLLECTION_VALIDATORS
+from backend.core.settings import get_settings
+from backend.core.database.schema import COLLECTION_INDEXES, COLLECTION_VALIDATORS
 
 DATABASE_NAME = "covid_ai_chatbot"
 VALIDATION_OPTIONS = {"validationLevel": "strict", "validationAction": "error"}

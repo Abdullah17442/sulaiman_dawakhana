@@ -114,7 +114,7 @@ class GeminiClient:
 
 # Compatibility aliases: keep legacy imports working while runtime providers use Groq.
 try:
-    from backend.groq.client import GroqConfigurationError
+    from backend.shared.llm.groq_client import GroqConfigurationError
 
     GeminiConfigurationError = GroqConfigurationError
 except ImportError:

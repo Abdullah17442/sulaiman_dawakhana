@@ -4,8 +4,8 @@ from functools import lru_cache
 
 from PIL import Image
 
-from backend.models.image_model import ImagePredictionModel
-from backend.models.text_model import TextPredictionModel
+from backend.modules.prediction.ml.image_model import ImagePredictionModel
+from backend.modules.prediction.ml.text_model import TextPredictionModel
 
 
 @lru_cache(maxsize=1)

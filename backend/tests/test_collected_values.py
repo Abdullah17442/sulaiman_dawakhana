@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 from pymongo import ReturnDocument
 
-from backend.database.repositories import ConversationRepository
-from backend.database.schema import COLLECTED_VALUE_FIELDS
+from backend.core.database.repositories import ConversationRepository
+from backend.core.database.schema import COLLECTED_VALUE_FIELDS
 
 
 class ConversationCollectedValuesTests(unittest.IsolatedAsyncioTestCase):

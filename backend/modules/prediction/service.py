@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from PIL import Image
 
-from backend.database.repositories import (
+from backend.core.database.repositories import (
     ConversationRepository,
     MessageRepository,
     PredictionRepository,
@@ -17,10 +17,10 @@ from backend.models.covid_symptom_model import (
     CovidSymptomModel,
     shared_covid_symptom_model,
 )
-from backend.models.model_router import AIModelRouter
-from backend.preprocessing.image_preprocessing import preprocess_image
-from backend.preprocessing.text_preprocessing import preprocess_text
-from backend.services.assessment import announcement, ask_next, assess
+from backend.modules.prediction.ml.model_router import AIModelRouter
+from backend.shared.preprocessing.image_preprocessing import preprocess_image
+from backend.shared.preprocessing.text_preprocessing import preprocess_text
+from backend.modules.assessment.public import announcement, ask_next, assess
 
 
 def utc_now() -> datetime:

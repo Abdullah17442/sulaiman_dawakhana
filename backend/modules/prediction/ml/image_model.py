@@ -7,7 +7,7 @@ from typing import Any
 from PIL import Image
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
 DEFAULT_IMAGE_MODEL_PATH = PROJECT_ROOT / "trained_models" / "covid_image_model" / "covid(images).pt"
 
 

@@ -13,15 +13,15 @@ from PIL import Image, ImageDraw
 
 from backend import main
 from backend.tests import test_agent_service as agent_tests
-from backend.config.settings import Settings
-from backend.gemini.client import GeminiClientError
-from backend.groq.client import GroqClient, GroqUnavailableError
+from backend.core.settings import Settings
+from backend.shared.llm.gemini_client import GeminiClientError
+from backend.shared.llm.groq_client import GroqClient, GroqUnavailableError
 from backend.guardrails.input_validation import NOT_XRAY_MESSAGE, XrayCheck
-from backend.models.model_router import AIModelRouter
-from backend.models.text_model import TextPredictionModel
-from backend.services.assessment import assess
+from backend.modules.prediction.ml.model_router import AIModelRouter
+from backend.modules.prediction.ml.text_model import TextPredictionModel
+from backend.modules.assessment.public import assess
 from backend.services.document_extraction_service import DocumentExtractionService
-from backend.services.prediction_service import PredictionService
+from backend.modules.prediction.public import PredictionService
 
 
 def png_bytes(image: Image.Image) -> bytes:
@@ -68,7 +68,7 @@ class ModelLoadingTests(unittest.IsolatedAsyncioTestCase):
             return "Normal", 0.8
 
         service = PredictionService(router=MagicMock(predict_image=predict_image))
-        with patch("backend.services.prediction_service.preprocess_image"):
+        with patch("backend.modules.prediction.service.preprocess_image"):
             await service.predict_image(b"x", "image/png", "conv_1")
 
         self.assertIsNot(threads[0], threading.main_thread())
@@ -82,7 +82,7 @@ class ModelLoadingTests(unittest.IsolatedAsyncioTestCase):
 
         service = PredictionService(router=MagicMock(predict_text=predict_text))
         with patch(
-            "backend.services.prediction_service.preprocess_text", return_value={}
+            "backend.modules.prediction.service.preprocess_text", return_value={}
         ):
             await service.predict_text("{}", "conv_1")
 
@@ -249,7 +249,7 @@ class GroqToolCallTests(unittest.IsolatedAsyncioTestCase):
         response.json.return_value = {"choices": [{"message": message}]}
         client = GroqClient(api_key="k", model="m")
 
-        with patch("backend.groq.client.httpx.post", return_value=response) as post:
+        with patch("backend.shared.llm.groq_client.httpx.post", return_value=response) as post:
             result = await client.complete_with_tools(
                 [{"role": "user", "content": "hi"}], [{"type": "function"}]
             )
@@ -261,7 +261,7 @@ class GroqToolCallTests(unittest.IsolatedAsyncioTestCase):
         client = GroqClient(api_key="k", model="m")
 
         with patch(
-            "backend.groq.client.httpx.post", return_value=MagicMock(status_code=503)
+            "backend.shared.llm.groq_client.httpx.post", return_value=MagicMock(status_code=503)
         ):
             with self.assertRaises(GroqUnavailableError):
                 await client.complete_with_tools([], [])
@@ -338,11 +338,11 @@ class XrayCheckTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch(
-                "backend.predict.PredictionService",
+                "backend.modules.prediction.router.PredictionService",
                 return_value=SimpleNamespace(predict_image=predict_image),
             ),
             patch(
-                "backend.predict.XrayCheck",
+                "backend.modules.prediction.router.XrayCheck",
                 return_value=SimpleNamespace(problem=AsyncMock(return_value=NOT_XRAY_MESSAGE)),
             ),
         ):

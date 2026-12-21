@@ -19,8 +19,8 @@ from typing import Any, Callable
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 
-from backend.config.settings import Settings, get_settings
-from backend.groq.client import GroqClient
+from backend.core.settings import Settings, get_settings
+from backend.shared.llm.groq_client import GroqClient
 
 NOT_XRAY_MESSAGE = (
     "This does not look like a chest X-ray. The X-ray model only works on chest "

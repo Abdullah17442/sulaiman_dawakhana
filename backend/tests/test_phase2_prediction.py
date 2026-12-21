@@ -5,10 +5,10 @@ import httpx
 from PIL import Image
 
 from backend.main import app
-from backend.models.image_model import ImagePredictionModel
-from backend.models.text_model import TextPredictionModel
-from backend.preprocessing.image_preprocessing import preprocess_image
-from backend.preprocessing.text_preprocessing import preprocess_text
+from backend.modules.prediction.ml.image_model import ImagePredictionModel
+from backend.modules.prediction.ml.text_model import TextPredictionModel
+from backend.shared.preprocessing.image_preprocessing import preprocess_image
+from backend.shared.preprocessing.text_preprocessing import preprocess_text
 
 
 TEXT_FEATURES = {

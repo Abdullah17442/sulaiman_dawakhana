@@ -5,7 +5,7 @@ from typing import Any, Iterable
 
 from pymongo import ReturnDocument
 
-from backend.database.schema import COLLECTED_VALUE_FIELDS
+from backend.core.database.schema import COLLECTED_VALUE_FIELDS
 
 
 def _all_collected_values_present() -> dict[str, Any]:

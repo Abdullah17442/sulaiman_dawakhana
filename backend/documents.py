@@ -6,9 +6,9 @@ from uuid import uuid4
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from pymongo.errors import PyMongoError
 
-from backend.errors import api_error
-from backend.config import get_settings
-from backend.groq.client import GroqClientError
+from backend.core.http.errors import api_error
+from backend.core import get_settings
+from backend.shared.llm.groq_client import GroqClientError
 from backend.guardrails.input_validation import (
     DOCUMENT_UPLOAD,
     too_large_error,

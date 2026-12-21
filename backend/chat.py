@@ -2,20 +2,21 @@ import logging
 
 from fastapi import APIRouter, Request
 
-from backend.errors import api_error
-from backend.database.repositories import (
+from backend.core.http.errors import api_error
+from backend.core.database.repositories import (
     ConversationRepository,
     MessageRepository,
     PredictionRepository,
     UploadedCovidXrayRepository,
     UploadedTestReportRepository,
 )
-from backend.groq.client import GroqClientError
-from backend.gemini.client import GeminiClientError
+from backend.shared.llm.groq_client import GroqClientError
+from backend.shared.llm.gemini_client import GeminiClientError
 from backend.guardrails.topic_control import TopicGuard
 from backend.schemas.chat import ChatMessageRequest
-from backend.services.assessment import assess
-from backend.services.chat_service import ChatService, PredictionNotFoundError
+from backend.modules.assessment.public import assess
+from backend.core.http.errors import PredictionNotFoundError
+from backend.services.chat_service import ChatService
 from backend.services.covid_symptom_screening_service import public_screening_state
 
 logger = logging.getLogger(__name__)
