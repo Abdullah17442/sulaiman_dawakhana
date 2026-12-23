@@ -57,8 +57,11 @@ export function ChatWorkspace({ conversationId: initialConversationId }: { conve
   const answering = predictions.at(-1)?.assessment?.level === "questions";
 
   const showConversation = useCallback((conversation: Conversation) => {
-    // Saved messages all carry the server's clock, so their times can be compared.
-    setMessages([...conversation.messages].sort((a, b) => a.created_at.localeCompare(b.created_at)));
+    // Saved messages all carry the server's clock, so their times can be compared. Older
+    // messages may share a time with their reply; then the user's question goes first.
+    setMessages([...conversation.messages].sort((a, b) =>
+      a.created_at.localeCompare(b.created_at)
+      || Number(a.role !== "user") - Number(b.role !== "user")));
     setScreening(conversation.covid_symptom_screening ?? inactiveScreening);
     // The service may list results newest first; keep the newest last, as new uploads are appended.
     setPredictions([...(conversation.predictions ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at)));

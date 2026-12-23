@@ -141,6 +141,24 @@ describe("ChatWorkspace", () => {
     expect(screen.getByRole("heading", { name: "Ask a follow-up" })).toBeTruthy();
   });
 
+  it("shows the user's question before a reply saved at the same time", async () => {
+    const at = "2026-12-23T17:10:00.000Z";
+    holder.api.getConversation = async () => ({
+      ...phase0Fixtures.conversation,
+      predictions: [],
+      messages: [
+        { message_id: "m_reply", role: "assistant", message: "Answer A", created_at: at },
+        { message_id: "m_question", role: "user", message: "Question A", created_at: at },
+      ],
+    });
+
+    render(<ChatWorkspace conversationId={phase0Fixtures.conversation.conversation_id} />);
+
+    await screen.findByText("Answer A");
+    const shown = within(screen.getByRole("log")).getAllByText(/^(Question|Answer) A$/).map((item) => item.textContent);
+    expect(shown).toEqual(["Question A", "Answer A"]);
+  });
+
   it("shows a validation error and restores the unsent draft from the fixture", async () => {
     holder.api.sendMessage = () => Promise.reject(fixtureError(422, phase0Fixtures.validationError));
     render(<ChatWorkspace />);

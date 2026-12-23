@@ -48,6 +48,7 @@ from backend.guardrails.output_checks import check_reply
 from backend.guardrails.prompt_rules import AGENT_INSTRUCTIONS
 from backend.guardrails.result_protection import (
     authoritative_result_line,
+    missing_values_note,
     explainable_result,
 )
 from backend.models.agent_tools import (
@@ -56,7 +57,12 @@ from backend.models.agent_tools import (
     create_agent_tools,
     groq_tool,
 )
-from backend.shared.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
+from backend.shared.preprocessing.text_preprocessing import (
+    TEXT_FEATURE_NAMES,
+    enough_values_to_predict,
+    given_fields,
+    missing_fields,
+)
 from backend.modules.assessment.public import announcement, ask_next, assess
 from backend.core.http.errors import PredictionNotFoundError
 from backend.modules.prediction.public import PredictionService
@@ -84,9 +90,16 @@ def _mentions_values(message: str) -> bool:
 
 
 def _confirmation_summary(values: dict[str, Any]) -> str:
-    summary = "; ".join(f"{name}: {values[name]}" for name in TEXT_FEATURE_NAMES)
+    summary = "; ".join(f"{name}: {values[name]}" for name in given_fields(values))
+    missing = missing_fields(values)
+    gaps = (
+        f"Not given: {', '.join(missing)}. You can send these first, or I can run "
+        "the prediction without them. "
+        if missing
+        else ""
+    )
     return (
-        f"Please review these collected values: {summary}. "
+        f"Please review these collected values: {summary}. {gaps}"
         f"{CONFIRMATION_MARKER}"
     )
 
@@ -440,15 +453,14 @@ class AgentService:
                 authoritative_line = authoritative_result_line(new_result)
             if authoritative_line not in reply:
                 reply = f"{reply}\n\n{authoritative_line}"
+            note = missing_values_note(new_result)
+            if note and note not in reply:
+                reply = f"{reply}\n\n{note}"
         elif (
             tool_context.changed_value_fields
             and tool_context.current_values.get("confirmation_status")
             == "awaiting_confirmation"
-            and not any(
-                name not in tool_context.current_values
-                or tool_context.current_values[name] is None
-                for name in TEXT_FEATURE_NAMES
-            )
+            and enough_values_to_predict(tool_context.current_values)
         ):
             summary = _confirmation_summary(tool_context.current_values)
             if summary not in reply:
@@ -471,7 +483,7 @@ class AgentService:
         assistant_prediction_id = (
             new_result["prediction_id"] if new_result else prediction_id
         )
-        await self.messages.insert(
+        saved = await self.messages.insert(
             {
                 "message_id": assistant_message_id,
                 "conversation_id": conversation_id,
@@ -482,6 +494,9 @@ class AgentService:
                 "created_at": created_at,
             }
         )
+        # The store may move the time to keep the reply after the question.
+        if isinstance(saved, dict) and saved.get("created_at"):
+            created_at = saved["created_at"]
         await self.conversations.touch(conversation_id, created_at)
         return {
             "conversation_id": conversation_id,

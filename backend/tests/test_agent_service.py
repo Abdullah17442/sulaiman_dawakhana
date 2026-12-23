@@ -6,7 +6,10 @@ from unittest.mock import AsyncMock, patch
 
 from backend.core.settings import Settings, get_settings
 from backend.shared.llm.gemini_client import GeminiClientError, GeminiConfigurationError
-from backend.shared.preprocessing.text_preprocessing import TEXT_FEATURE_NAMES
+from backend.shared.preprocessing.text_preprocessing import (
+    TEXT_FEATURE_NAMES,
+    enough_values_to_predict,
+)
 from backend.services.agent_service import AgentService, CONFIRMATION_MARKER
 from backend.modules.assessment.public import FOLLOW_UP_QUESTIONS
 from backend.core.http.errors import PredictionNotFoundError
@@ -76,10 +79,7 @@ class FakeConversations:
         self.values.update(fields)
         self.values["confirmation_status"] = (
             "awaiting_confirmation"
-            if all(
-                name in self.values and self.values[name] is not None
-                for name in TEXT_FEATURE_NAMES
-            )
+            if enough_values_to_predict(self.values)
             else "collecting"
         )
         return dict(self.values)
@@ -93,10 +93,7 @@ class FakeConversations:
     async def reset_values(self, conversation_id):
         self.values["confirmation_status"] = (
             "awaiting_confirmation"
-            if all(
-                name in self.values and self.values[name] is not None
-                for name in TEXT_FEATURE_NAMES
-            )
+            if enough_values_to_predict(self.values)
             else "collecting"
         )
         return True
@@ -270,6 +267,93 @@ class AgentServiceTests(unittest.IsolatedAsyncioTestCase):
             self.conversations.values["confirmation_status"],
             "awaiting_confirmation",
         )
+
+    async def test_prediction_runs_without_missing_values_and_names_the_important_ones(self):
+        values = {**self.values, "confirmation_status": "awaiting_confirmation"}
+        del values["platelets"], values["mpv"]
+        self.conversations = FakeConversations(values)
+        self.messages = FakeMessages([{"role": "assistant", "content": CONFIRMATION_MARKER}])
+        stored_prediction = {
+            "prediction_id": "pred_1",
+            "conversation_id": "conv_1",
+            "prediction": "negative",
+            "confidence": 0.82,
+            "guidance": "Use a clinician's assessment.",
+            "missing_fields": ["platelets", "mpv"],
+            "important_missing_fields": ["platelets"],
+        }
+        self.predictions = FakePredictions(stored_prediction)
+        self.prediction_service.predict_text = AsyncMock(return_value=dict(stored_prediction))
+        service = self.make_service(
+            steps=[("confirm_values", {}), ("predict_text", {})],
+            reply="The recorded result is ready.",
+        )
+
+        response = await service.send_message("CONFIRM", "conv_1")
+
+        features = self.prediction_service.predict_text.await_args.kwargs["features"]
+        self.assertIsNone(features["platelets"])
+        self.assertIsNone(features["mpv"])
+        self.assertIn(
+            "If the platelets value is given, the accuracy can be higher, because "
+            "this value holds significance for the model.",
+            response["message"],
+        )
+        self.assertNotIn("mpv value", response["message"])
+        tool_result = self.runner.tool_results[1][1]["recorded_prediction"]
+        self.assertEqual(tool_result["important_missing_fields"], ["platelets"])
+
+    async def test_no_note_when_only_unimportant_values_are_missing(self):
+        values = {**self.values, "confirmation_status": "awaiting_confirmation"}
+        del values["mpv"]
+        self.conversations = FakeConversations(values)
+        self.messages = FakeMessages([{"role": "assistant", "content": CONFIRMATION_MARKER}])
+        stored_prediction = {
+            "prediction_id": "pred_1",
+            "conversation_id": "conv_1",
+            "prediction": "negative",
+            "confidence": 0.82,
+            "guidance": "Use a clinician's assessment.",
+            "missing_fields": ["mpv"],
+            "important_missing_fields": [],
+        }
+        self.predictions = FakePredictions(stored_prediction)
+        self.prediction_service.predict_text = AsyncMock(return_value=dict(stored_prediction))
+        service = self.make_service(
+            steps=[("confirm_values", {}), ("predict_text", {})],
+            reply="The recorded result is ready.",
+        )
+
+        response = await service.send_message("CONFIRM", "conv_1")
+
+        self.prediction_service.predict_text.assert_awaited_once()
+        self.assertNotIn("accuracy can be higher", response["message"])
+
+    async def test_summary_names_missing_values_once_enough_are_known(self):
+        partial = {name: 1.0 for name in TEXT_FEATURE_NAMES[:12]}
+        partial["sex"] = "female"
+        service = self.make_service(
+            steps=[("save_collected_values", {"values": partial})],
+            reply="Thanks, I saved those values.",
+        )
+
+        response = await service.send_message("Here are my values.", "conv_1")
+
+        self.assertIn(CONFIRMATION_MARKER, response["message"])
+        # basophils is calculated from leukocytes and basophilsP, so it is not missing.
+        self.assertIn(f"Not given: {', '.join(TEXT_FEATURE_NAMES[13:])}.", response["message"])
+
+    async def test_too_few_values_are_not_predicted(self):
+        few = {name: 1.0 for name in TEXT_FEATURE_NAMES[1:5]}
+        self.conversations = FakeConversations({**few, "confirmation_status": "confirmed"})
+        service = self.make_service(steps=[("predict_text", {})], reply="I need more values.")
+
+        await service.send_message("Run it.", "conv_1")
+
+        result = self.runner.tool_results[0][1]
+        self.assertFalse(result["ok"])
+        self.assertIn("at least 11", result["error"]["message"])
+        self.prediction_service.predict_text.assert_not_awaited()
 
     async def test_changed_value_after_confirmation_resets_status(self):
         self.conversations = FakeConversations(
