@@ -18,16 +18,36 @@ CONFIRMATION_MARKER = (
     "Please reply CONFIRM to approve these values before I run the prediction."
 )
 
-# Any letter case, e.g. "confirm", "Yes, confirm", "Confirmed" or "CONFIRM without MPV".
-_CONFIRMATION = re.compile(
-    r"\s*(?:(?:yes|ok|okay|i)[,\s]+)?confirm(?:ed)?"
-    r"(?:\s+without\s+[a-z0-9%\s,]+)?[.!\s]*",
+# Any letter case and wording: "confirm", "Confirm please", "I confirm these values",
+# "CONFIRM WITHOUT MPV", "go ahead", or "I do not have MPV" (run without it).
+_CONFIRM_WORDS = re.compile(
+    r"\b(?:confirm(?:ed|s)?|go\s+ahead|proceed|run\s+(?:it|the\s+(?:model|prediction))"
+    r"|skip\s+(?:it|them))\b",
     re.IGNORECASE,
+)
+_NO_VALUE = re.compile(
+    r"\b(?:(?:do\s+not|don'?t|dont)\s+have|not\s+available|unavailable|n/a)\b",
+    re.IGNORECASE,
+)
+_NEGATION = re.compile(
+    r"\b(?:not|no|never|don'?t|dont|cancel|wait|stop)\b", re.IGNORECASE
 )
 
 
 def is_confirmation_message(message: str) -> bool:
-    return bool(_CONFIRMATION.fullmatch(message))
+    """True when the user approves running the model on the values shown.
+
+    A question, or a message with a number (a new or changed value), never
+    counts. Saying a value is not available counts: the model runs without it.
+    """
+    text = message.strip()
+    if not text or "?" in text or re.search(r"\d", text):
+        return False
+    if _NO_VALUE.search(text):
+        return True
+    if _NEGATION.search(text):
+        return False
+    return bool(_CONFIRM_WORDS.search(text))
 
 
 def summary_shown_since_last_result(history: list[dict[str, Any]]) -> bool:

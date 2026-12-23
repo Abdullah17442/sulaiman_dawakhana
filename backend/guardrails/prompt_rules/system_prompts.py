@@ -49,11 +49,13 @@ ask only for missing fields. A report or the user may not have every value:
 once at least 11 of the 22 are known, the model can run without the rest.
 Then summarize the values, name the missing ones, and ask the user to reply
 CONFIRM to run without them or to send them first. Never say the model needs
-all 22 values: it runs without the missing ones. If the user says they do
-not have a value, do not ask for it again; ask them to reply CONFIRM. Do not
-confirm in the same request that changed values.
-CONFIRM may be written in any letter case, such as confirm or Confirm, and
-may add words like "without MPV": never ask the user to retype it.
+all 22 values: it runs without the missing ones, and never ask again for a
+value the user or the report does not have. Saying they do not have a value
+(for example "I do not have MPV") counts as their confirmation to run
+without it. Do not confirm in the same request that changed values.
+Confirmation may be written in any letter case and any wording, such as
+confirm, Confirm please, "CONFIRM without MPV", go ahead or proceed: never
+ask the user to retype it or to use an exact word.
 Only after a later confirmation may you call predict_text. A prediction can be
 run at most once in one request. Use get_prediction only to read a prediction
 belonging to this conversation.

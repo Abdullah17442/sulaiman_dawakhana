@@ -424,8 +424,38 @@ class AgentServiceTests(unittest.IsolatedAsyncioTestCase):
 
         result = self.runner.tool_results[0][1]
         self.assertFalse(result["ok"])
-        self.assertIn("at least 11", result["error"]["message"])
+        # A leftover "confirmed" status is reset first, so it is refused as unconfirmed.
+        self.assertEqual(self.conversations.values["confirmation_status"], "collecting")
         self.prediction_service.predict_text.assert_not_awaited()
+
+    async def _assert_message_runs_the_model(self, message, status):
+        values = {**self.values, "confirmation_status": status}
+        del values["mpv"]
+        self.conversations = FakeConversations(values)
+        self.messages = FakeMessages([{"role": "assistant", "content": CONFIRMATION_MARKER}])
+        stored_prediction = {
+            "prediction_id": "pred_1",
+            "conversation_id": "conv_1",
+            "prediction": "negative",
+            "confidence": 0.82,
+            "guidance": "Use a clinician's assessment.",
+            "missing_fields": ["mpv"],
+            "important_missing_fields": [],
+        }
+        self.predictions = FakePredictions(stored_prediction)
+        self.prediction_service.predict_text = AsyncMock(return_value=dict(stored_prediction))
+        service = self.make_service(reply="Here is what the model found.")
+
+        response = await service.send_message(message, "conv_1")
+
+        self.prediction_service.predict_text.assert_awaited_once()
+        self.assertIn("Recorded model result: negative", response["message"])
+
+    async def test_saying_a_value_is_missing_runs_the_model_without_it(self):
+        await self._assert_message_runs_the_model("I do not have MPV", "awaiting_confirmation")
+
+    async def test_confirm_after_a_failed_run_left_status_confirmed_still_runs(self):
+        await self._assert_message_runs_the_model("CONFIRM", "confirmed")
 
     async def test_changed_value_after_confirmation_resets_status(self):
         self.conversations = FakeConversations(

@@ -423,10 +423,13 @@ class AgentService:
         initial_values = await self.conversations.get_collected_values(
             conversation_id
         )
-        if initial_values.get(
-            "confirmation_status"
-        ) == "collecting" and enough_values_to_predict(initial_values):
-            # Saved when every value was required; recompute it under the current rule.
+        if initial_values.get("confirmation_status") == "confirmed" or (
+            initial_values.get("confirmation_status") == "collecting"
+            and enough_values_to_predict(initial_values)
+        ):
+            # "collecting" with enough values was saved when every value was
+            # required; "confirmed" is left over from a run that failed after
+            # confirming. Either would refuse every CONFIRM: recompute it.
             await self.conversations.reset_confirmation(conversation_id)
             initial_values = await self.conversations.get_collected_values(
                 conversation_id
