@@ -266,6 +266,12 @@ def create_agent_tools(
         limit_error = _begin_tool_call(context)
         if limit_error is not None:
             return limit_error
+        if context.recorded_prediction is not None:
+            return _tool_error(
+                "SCHEMA_VALIDATION_ERROR",
+                "The values were already confirmed and the prediction has run; "
+                "explain recorded_prediction.",
+            )
         if (
             context.initial_confirmation_status != "awaiting_confirmation"
             or not context.confirmation_summary_shown_at_start

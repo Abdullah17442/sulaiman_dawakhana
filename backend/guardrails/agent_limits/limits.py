@@ -18,7 +18,12 @@ CONFIRMATION_MARKER = (
     "Please reply CONFIRM to approve these values before I run the prediction."
 )
 
-_CONFIRMATION = re.compile(r"\s*(?:(?:yes[,\s]+|i\s+))?confirm[.!\s]*", re.IGNORECASE)
+# Any letter case, e.g. "confirm", "Yes, confirm", "Confirmed" or "CONFIRM without MPV".
+_CONFIRMATION = re.compile(
+    r"\s*(?:(?:yes|ok|okay|i)[,\s]+)?confirm(?:ed)?"
+    r"(?:\s+without\s+[a-z0-9%\s,]+)?[.!\s]*",
+    re.IGNORECASE,
+)
 
 
 def is_confirmation_message(message: str) -> bool:
