@@ -40,8 +40,11 @@ from backend.guardrails.agent_limits import (
     MAX_LLM_CALLS,
     MAX_TOOL_CALLS,
     RECENT_MESSAGE_LIMIT,
+    asks_to_confirm,
     is_confirmation_message,
+    says_yes_to_summary,
     summary_shown_since_last_result,
+    without_confirm_requests,
 )
 from backend.guardrails.context_limits import readable_reports, trimmed_history
 from backend.guardrails.output_checks import check_reply
@@ -445,7 +448,10 @@ class AgentService:
             initial_confirmation_status=initial_status,
             confirmation_summary_shown_at_start=summary_shown,
             current_values=initial_values,
-            user_confirmed_in_message=is_confirmation_message(message),
+            user_confirmed_in_message=(
+                is_confirmation_message(message)
+                or says_yes_to_summary(message, history)
+            ),
             tool_call_limit=MAX_TOOL_CALLS,
         )
         if (
@@ -495,11 +501,17 @@ class AgentService:
             if note and note not in reply:
                 reply = f"{reply}\n\n{note}"
         elif (
-            # Values changed, or the user tried to confirm before the summary was
-            # shown: show it, so that their next CONFIRM can run the model.
+            # Values changed, or CONFIRM was sent or asked for before the summary was
+            # shown: show it, so that the user's next CONFIRM runs the model.
             (
                 tool_context.changed_value_fields
-                or (tool_context.user_confirmed_in_message and not summary_shown)
+                or (
+                    not summary_shown
+                    and (
+                        tool_context.user_confirmed_in_message
+                        or asks_to_confirm(reply)
+                    )
+                )
             )
             and tool_context.current_values.get("confirmation_status")
             == "awaiting_confirmation"
@@ -507,7 +519,7 @@ class AgentService:
         ):
             summary = _confirmation_summary(tool_context.current_values)
             if summary not in reply:
-                reply = f"{reply}\n\n{summary}"
+                reply = f"{without_confirm_requests(reply)}\n\n{summary}".strip()
 
         user_created_at = utc_now()
         await self.messages.insert(
